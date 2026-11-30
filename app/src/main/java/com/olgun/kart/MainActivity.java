@@ -51,7 +51,11 @@ public class MainActivity extends Activity {
  colored(importRow,"Soru\nResim",green,()->pick(201,"image/*"));
  colored(importRow,"Cevap\nResim",green,()->pick(202,"image/*"));
  renameInput=new EditText(this);renameInput.setSingleLine(true);renameInput.setHint("Kayıt adı");renameInput.setVisibility(View.GONE);root.addView(renameInput);
- LinearLayout saveRow=new LinearLayout(this);saveRow.setOrientation(LinearLayout.HORIZONTAL);root.addView(saveRow);colored(saveRow,"Eşleşmeyi İsimle Kaydet",Color.BLACK,this::savePrompt);saveButton=(Button)saveRow.getChildAt(0);
+ LinearLayout saveRow=new LinearLayout(this);saveRow.setOrientation(LinearLayout.HORIZONTAL);root.addView(saveRow,new LinearLayout.LayoutParams(-1,-2));
+ colored(saveRow,"Eşleştir",Color.rgb(254,215,170),()->{if(lan!=null)lan.pair();});
+ colored(saveRow,"Eşleşmeyi İsimle Kaydet",Color.BLACK,this::savePrompt);saveButton=(Button)saveRow.getChildAt(1);
+ LinearLayout.LayoutParams pairLp=(LinearLayout.LayoutParams)saveRow.getChildAt(0).getLayoutParams();pairLp.weight=1f;saveRow.getChildAt(0).setLayoutParams(pairLp);
+ LinearLayout.LayoutParams saveLp=(LinearLayout.LayoutParams)saveButton.getLayoutParams();saveLp.weight=2.8f;saveButton.setLayoutParams(saveLp);
  heading(root,"Kayıtlı Eşleşmeler");library=new LinearLayout(this);library.setOrientation(1);root.addView(library);
  heading(root,"Kartlarla Tekrar");
  LinearLayout startRow=new LinearLayout(this);root.addView(startRow);
