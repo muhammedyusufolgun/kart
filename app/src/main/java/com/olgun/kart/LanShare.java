@@ -161,7 +161,7 @@ final class LanShare {
  private void receive(SSLSocket s,String pin,int g)throws Exception{
   s.startHandshake();DataInputStream in=new DataInputStream(new BufferedInputStream(s.getInputStream()));DataOutputStream out=new DataOutputStream(new BufferedOutputStream(s.getOutputStream()));
   if(!MAGIC.equals(in.readUTF()))return;String mode=in.readUTF();
-  if("SEND".equals(mode)){String token=in.readUTF();boolean valid=token.matches("[A-Za-z0-9_-]{43}")&&prefs.getBoolean("incoming."+hash(token.getBytes(StandardCharsets.US_ASCII)),false);out.writeBoolean(valid);out.flush();if(!valid)mode=in.readUTF();}
+  if("SEND".equals(mode)){String token=in.readUTF();boolean valid=token.matches("[A-Za-z0-9_-]{43}")&&prefs.getBoolean("incoming."+hash(token.getBytes(StandardCharsets.US_ASCII)),false);out.writeBoolean(valid);out.flush();if(!valid){mode=in.readUTF();if(!"PAIR2".equals(mode))return;}}
   if("PAIR2".equals(mode)){
    String nonce=in.readUTF(),senderName=in.readUTF(),senderPin=in.readUTF(),reverseToken=in.readUTF();
    if(!nonce.matches("[A-Za-z0-9_-]{22}")||!senderName.matches("Kart-[0-9a-f]{8}")||!senderPin.matches("[0-9a-f]{64}")||!reverseToken.matches("[A-Za-z0-9_-]{43}"))return;
