@@ -1,8 +1,26 @@
 plugins { id 'com.android.application' }
+def signingFile = System.getenv('KART_KEYSTORE_FILE')
+def signingReady = signingFile && System.getenv('KART_STORE_PASSWORD') && System.getenv('KART_KEY_ALIAS') && System.getenv('KART_KEY_PASSWORD')
 android {
  namespace 'com.olgun.kart'
  compileSdk 36
- defaultConfig { applicationId 'com.olgun.kart'; minSdk 24; targetSdk 36; versionCode 4; versionName '1.3' }
+ defaultConfig { applicationId 'com.olgun.kart'; minSdk 24; targetSdk 36; versionCode 5; versionName '1.4' }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+ signingConfigs {
+  if (signingReady) {
+   release {
+    storeFile file(signingFile)
+    storePassword System.getenv('KART_STORE_PASSWORD')
+    keyAlias System.getenv('KART_KEY_ALIAS')
+    keyPassword System.getenv('KART_KEY_PASSWORD')
+   }
+  }
+ }
+ buildTypes {
+  release {
+   debuggable false
+   if (signingReady) signingConfig signingConfigs.release
+  }
+ }
 }
 dependencies { implementation 'com.google.mlkit:text-recognition:16.0.1' }
