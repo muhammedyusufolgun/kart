@@ -19,12 +19,14 @@ import java.security.cert.CertificateException;
 import java.util.*;
 import java.util.concurrent.*;
 import javax.net.ssl.*;
+import javax.crypto.*;
+import javax.crypto.spec.GCMParameterSpec;
 import android.util.Log;
 import javax.security.auth.x500.X500Principal;
 
 final class LanShare {
- private static final String TYPE="_kartmatch._tcp.", ALIAS="kart-lan-v1", MAGIC="KART-LAN-2";
- private static final String[] CIPHERS={"TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256","TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"};
+ private static final String TYPE="_kartmatch._tcp.", WRAP_ALIAS="kart-lan-wrap-v3", MAGIC="KART-LAN-3";
+ private static final String IDENTITY_AAD="Kart LAN identity v3";
  private static final int MAX=8*1024*1024;
  private final MainActivity activity;
  private final NsdManager nsd;
@@ -48,7 +50,7 @@ final class LanShare {
   activity=a; nsd=(NsdManager)a.getSystemService(Context.NSD_SERVICE);cm=(ConnectivityManager)a.getSystemService(Context.CONNECTIVITY_SERVICE);
   prefs=a.getSharedPreferences("kart_lan",Context.MODE_PRIVATE);
   String id=prefs.getString("device",null);
-  if(id==null){id=UUID.randomUUID().toString().substring(0,8);prefs.edit().putString("device",id).commit();}
+  if(id==null||!prefs.getBoolean("ec_identity_v3",false)){id=UUID.randomUUID().toString().substring(0,8);prefs.edit().clear().putString("device",id).putBoolean("ec_identity_v3",true).commit();}
   ownName="Kart-"+id;
  }
  private Network wifi(){
@@ -94,50 +96,39 @@ final class LanShare {
  }
  private static String code(String pin,String nonce)throws GeneralSecurityException{return hash((pin+":"+nonce).getBytes(StandardCharsets.US_ASCII)).substring(0,12).toUpperCase(Locale.ROOT);}
  private String randomString(int bytes){byte[] b=new byte[bytes];random.nextBytes(b);return Base64.encodeToString(b,Base64.NO_WRAP|Base64.URL_SAFE|Base64.NO_PADDING);}
- private static String fingerprint(X509Certificate cert)throws GeneralSecurityException{return hash(cert.getEncoded());}
- private static synchronized KeyStore keys()throws Exception{
-  KeyStore k=KeyStore.getInstance("AndroidKeyStore");k.load(null);
-  if(!k.containsAlias(ALIAS)){
-   KeyPairGenerator gen=KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_RSA,"AndroidKeyStore");
-   Calendar end=Calendar.getInstance();end.add(Calendar.YEAR,20);
-   gen.initialize(new KeyGenParameterSpec.Builder(ALIAS,KeyProperties.PURPOSE_SIGN|KeyProperties.PURPOSE_VERIFY|KeyProperties.PURPOSE_DECRYPT)
-    .setKeySize(2048).setDigests(KeyProperties.DIGEST_SHA256,KeyProperties.DIGEST_SHA384,KeyProperties.DIGEST_SHA512)
-    .setSignaturePaddings(KeyProperties.SIGNATURE_PADDING_RSA_PKCS1,KeyProperties.SIGNATURE_PADDING_RSA_PSS)
-    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_RSA_PKCS1)
-    .setCertificateSubject(new X500Principal("CN=Kart LAN")).setCertificateNotAfter(end.getTime()).build());gen.generateKeyPair();
-  }return k;
- }
- private SSLContext serverContext(KeyStore k)throws Exception{
-  final PrivateKey key=(PrivateKey)k.getKey(ALIAS,null);final X509Certificate cert=(X509Certificate)k.getCertificate(ALIAS);
-  X509ExtendedKeyManager km=new X509ExtendedKeyManager(){
-   public String[] getClientAliases(String t,Principal[] i){return null;}
-   public String chooseClientAlias(String[] t,Principal[] i,Socket s){return null;}
-   public String[] getServerAliases(String t,Principal[] i){return "RSA".equals(t)?new String[]{ALIAS}:null;}
-   public String chooseServerAlias(String t,Principal[] i,Socket s){return "RSA".equals(t)?ALIAS:null;}
-   public String chooseEngineServerAlias(String t,Principal[] i,SSLEngine e){return "RSA".equals(t)?ALIAS:null;}
-   public String chooseEngineClientAlias(String[] t,Principal[] i,SSLEngine e){return null;}
-   public X509Certificate[] getCertificateChain(String a){return ALIAS.equals(a)?new X509Certificate[]{cert}:null;}
-   public PrivateKey getPrivateKey(String a){return ALIAS.equals(a)?key:null;}
-  };
-  SSLContext c=SSLContext.getInstance("TLSv1.2");c.init(new KeyManager[]{km},null,random);return c;
- }
- private SSLContext clientContext(String pin)throws Exception{
-  X509TrustManager tm=new X509TrustManager(){
-   public X509Certificate[] getAcceptedIssuers(){return new X509Certificate[0];}
-   public void checkClientTrusted(X509Certificate[] chain,String auth)throws CertificateException{throw new CertificateException("Client certificate not supported");}
-   public void checkServerTrusted(X509Certificate[] chain,String auth)throws CertificateException{
-    if(chain==null||chain.length!=1)throw new CertificateException("Unexpected certificate");
-    try{chain[0].checkValidity();if(!MessageDigest.isEqual(pin.getBytes(StandardCharsets.US_ASCII),fingerprint(chain[0]).getBytes(StandardCharsets.US_ASCII)))throw new CertificateException("Device fingerprint mismatch");}catch(GeneralSecurityException e){throw new CertificateException(e);}
+ private static String fingerprint(X509Certificate cert)throws GeneralSecurityException{return LanTls.fingerprint(cert);}
+ private static final Object ID_LOCK=new Object();
+ private LanTls.Identity identity()throws Exception{
+  synchronized(ID_LOCK){
+   KeyStore store=KeyStore.getInstance("AndroidKeyStore");store.load(null);
+   String encoded=prefs.getString("ec.key",null),iv=prefs.getString("ec.iv",null),cert=prefs.getString("ec.cert",null);
+   boolean stored=encoded!=null||iv!=null||cert!=null;
+   if(!store.containsAlias(WRAP_ALIAS)){
+    if(stored)throw new GeneralSecurityException("Yerel cihaz anahtarı erişilemiyor; eşleştirme ayarları sıfırlanmalı");
+    KeyGenerator gen=KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES,"AndroidKeyStore");
+    gen.init(new KeyGenParameterSpec.Builder(WRAP_ALIAS,KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT).setKeySize(256).setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build());gen.generateKey();
    }
-  };
-  SSLContext c=SSLContext.getInstance("TLSv1.2");c.init(null,new TrustManager[]{tm},random);return c;
+   SecretKey wrap=(SecretKey)store.getKey(WRAP_ALIAS,null);Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
+   if(stored){
+    if(encoded==null||iv==null||cert==null)throw new GeneralSecurityException("Yerel cihaz kimliği eksik");
+    cipher.init(Cipher.DECRYPT_MODE,wrap,new GCMParameterSpec(128,Base64.decode(iv,Base64.NO_WRAP)));
+    cipher.updateAAD(IDENTITY_AAD.getBytes(StandardCharsets.UTF_8));byte[] plain=cipher.doFinal(Base64.decode(encoded,Base64.NO_WRAP));
+    try{return LanTls.decode(plain,Base64.decode(cert,Base64.NO_WRAP));}finally{Arrays.fill(plain,(byte)0);}
+   }
+   LanTls.Identity created=LanTls.generate();
+   cipher.init(Cipher.ENCRYPT_MODE,wrap);cipher.updateAAD(IDENTITY_AAD.getBytes(StandardCharsets.UTF_8));
+   byte[] plain=created.key.getEncoded(),encrypted;
+   try{encrypted=cipher.doFinal(plain);}finally{Arrays.fill(plain,(byte)0);}
+   if(!prefs.edit().putString("ec.key",Base64.encodeToString(encrypted,Base64.NO_WRAP)).putString("ec.iv",Base64.encodeToString(cipher.getIV(),Base64.NO_WRAP)).putString("ec.cert",Base64.encodeToString(created.cert.getEncoded(),Base64.NO_WRAP)).commit())throw new IOException("Cihaz kimliği kaydedilemedi");
+   return created;
+  }
  }
  private void serve(Network n,int g){
   SSLServerSocket ss=null;
   try{
-   KeyStore k=keys();String pin=fingerprint((X509Certificate)k.getCertificate(ALIAS));
-   ss=(SSLServerSocket)serverContext(k).getServerSocketFactory().createServerSocket();
-   ss.setEnabledProtocols(new String[]{"TLSv1.2"});ss.setEnabledCipherSuites(CIPHERS);ss.bind(new InetSocketAddress(localAddress(n),0));
+   LanTls.Identity k=identity();String pin=fingerprint(k.cert);
+   ss=(SSLServerSocket)LanTls.server(k).getServerSocketFactory().createServerSocket();
+   LanTls.configure(ss);ss.bind(new InetSocketAddress(localAddress(n),0));
    if(!alive(g))return;server=ss;if(!alive(g))return;int port=ss.getLocalPort();
    ui.post(()->{if(alive(g))register(port,pin,g);});
    while(alive(g)){SSLSocket s=(SSLSocket)ss.accept();sockets.add(s);try(SSLSocket connection=s){s.setSoTimeout(180000);receive(s,pin,g);}catch(Exception e){Log.w("KartLan","Receive",e);if(alive(g))toast("Alıcı: "+reason(e));}finally{sockets.remove(s);}}
@@ -145,7 +136,7 @@ final class LanShare {
   finally{if(ss!=null)try{ss.close();}catch(IOException ignored){}if(server==ss)server=null;}
  }
  private void register(int port,String pin,int g){
-  NsdServiceInfo info=new NsdServiceInfo();info.setServiceName(ownName);info.setServiceType(TYPE);info.setPort(port);info.setAttribute("fp",pin);info.setAttribute("id",ownName);info.setAttribute("v","2");
+  NsdServiceInfo info=new NsdServiceInfo();info.setServiceName(ownName);info.setServiceType(TYPE);info.setPort(port);info.setAttribute("fp",pin);info.setAttribute("id",ownName);info.setAttribute("v","3");
   registration=new NsdManager.RegistrationListener(){
    public void onServiceRegistered(NsdServiceInfo s){ui.post(()->{if(alive(g)){registeredName=s.getServiceName();peers.remove(registeredName);}});}
    public void onRegistrationFailed(NsdServiceInfo s,int e){ui.post(()->{if(alive(g)){registration=null;toast("Wi-Fi cihazı duyurulamadı");}});}
@@ -166,7 +157,7 @@ final class LanShare {
  private static String reason(Exception e){
   if(e instanceof SSLException)return "Güvenli bağlantı kurulamadı ("+e.getClass().getSimpleName()+"): "+String.valueOf(e.getMessage());
   if(e instanceof SocketTimeoutException)return "Bağlantı veya onay zaman aşımı";
-  if(e instanceof EOFException)return "Karşı cihaz bağlantıyı kapattı; iki cihazda da 1.6 sürümünü açın";
+  if(e instanceof EOFException)return "Karşı cihaz bağlantıyı kapattı; iki cihazda da 1.7 sürümünü açın";
   return e.getMessage()==null?e.getClass().getSimpleName():e.getMessage();
  }
  private static boolean validToken(String token){return token!=null&&token.matches("[A-Za-z0-9_-]{43}");}
@@ -180,7 +171,7 @@ final class LanShare {
  }
  private void receive(SSLSocket s,String pin,int g)throws Exception{
   s.startHandshake();DataInputStream in=new DataInputStream(new BufferedInputStream(s.getInputStream()));DataOutputStream out=new DataOutputStream(new BufferedOutputStream(s.getOutputStream()));
-  if(!MAGIC.equals(in.readUTF()))throw new IOException("Karşı cihazın uygulamasını 1.6 sürümüne güncelleyin");
+  if(!MAGIC.equals(in.readUTF()))throw new IOException("Karşı cihazın uygulamasını 1.7 sürümüne güncelleyin");
   String token=in.readUTF();boolean trusted=pairedToken(token);out.writeBoolean(trusted);out.flush();
   if(!trusted){
    String nonce=in.readUTF(),senderName=in.readUTF(),senderPin=in.readUTF(),reverseToken=in.readUTF();
@@ -241,7 +232,7 @@ final class LanShare {
   Socket raw=null;String stage="Cihaz bilgisi";
   try{
    byte[] fp=info.getAttributes().get("fp"),id=info.getAttributes().get("id"),v=info.getAttributes().get("v");
-   if(fp==null||id==null||v==null||!"2".equals(new String(v,StandardCharsets.US_ASCII)))throw new IOException("İki cihazda da Kart-Eşleşme 1.6 sürümü gerekli");
+   if(fp==null||id==null||v==null||!"3".equals(new String(v,StandardCharsets.US_ASCII)))throw new IOException("İki cihazda da Kart-Eşleşme 1.7 sürümü gerekli");
    String name=new String(id,StandardCharsets.US_ASCII),advertised=new String(fp,StandardCharsets.US_ASCII);
    if(!name.matches("Kart-[0-9a-f]{8}")||!advertised.matches("[0-9a-f]{64}")||name.equals(ownName))throw new IOException("Cihaz kimliği geçersiz");
    String known=prefs.getString("pin."+name,null),token=prefs.getString("token."+name,null);
@@ -250,13 +241,13 @@ final class LanShare {
    InetAddress host=address(info);stage="Wi-Fi bağlantısı";
    raw=net.getSocketFactory().createSocket();sockets.add(raw);raw.connect(new InetSocketAddress(host,info.getPort()),10000);raw.setSoTimeout(180000);
    stage="TLS";
-   try(SSLSocket s=(SSLSocket)clientContext(advertised).getSocketFactory().createSocket(raw,host.getHostAddress(),info.getPort(),true)){
-    s.setEnabledProtocols(new String[]{"TLSv1.2"});s.setEnabledCipherSuites(CIPHERS);s.startHandshake();if(!alive(g))return;
+   try(SSLSocket s=(SSLSocket)LanTls.client(advertised).getSocketFactory().createSocket(raw,host.getHostAddress(),info.getPort(),true)){
+    LanTls.configure(s);s.startHandshake();if(!alive(g))return;
     DataInputStream in=new DataInputStream(new BufferedInputStream(s.getInputStream()));DataOutputStream out=new DataOutputStream(new BufferedOutputStream(s.getOutputStream()));
     stage="Eşleşme";
     out.writeUTF(MAGIC);out.writeUTF(known!=null&&validToken(token)?token:"");out.flush();
     if(!in.readBoolean()){
-     String senderPin=fingerprint((X509Certificate)keys().getCertificate(ALIAS)),nonce=randomString(16),reverseToken=randomString(32);
+     String senderPin=fingerprint(identity().cert),nonce=randomString(16),reverseToken=randomString(32);
      out.writeUTF(nonce);out.writeUTF(ownName);out.writeUTF(senderPin);out.writeUTF(reverseToken);out.flush();
      boolean confirmed=approve("Cihaz eşleştirme",name+"\nKarşı cihazda aynı kodu doğrulayın:\n"+code(advertised+senderPin,nonce),"Eşleştir",g,()->true);
      if(!in.readBoolean()){toast("Eşleştirme karşı cihazda reddedildi");return;}
