@@ -69,6 +69,22 @@ jobs:
           name: Kart-Eslesme-release
           path: dist/
           if-no-files-found: error
+      - name: Build installable test APK when release key is unavailable
+        if: env.RELEASE_SIGNED == 'false'
+        run: |
+          gradle :app:assembleDebug --no-daemon
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 app/build/outputs/apk/debug/app-debug.apk
+          mkdir -p test-dist
+          cp app/build/outputs/apk/debug/app-debug.apk test-dist/Kart-Eslesme.apk
+          (cd test-dist && sha256sum Kart-Eslesme.apk > SHA256SUMS.txt)
+          echo "Debug-signed test APK only; Play Protect may block installation. Use persistent release signing and Google review for distribution." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: env.RELEASE_SIGNED == 'false'
+        with:
+          name: Kart-Eslesme-apk-test
+          path: test-dist/
+          if-no-files-found: error
       - name: Clean signing material
         if: always()
         run: rm -f "$RUNNER_TEMP/kart-release.jks"
