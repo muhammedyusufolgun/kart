@@ -46,7 +46,7 @@ jobs:
           KART_STORE_PASSWORD: ${{ secrets.KART_STORE_PASSWORD }}
           KART_KEY_ALIAS: ${{ secrets.KART_KEY_ALIAS }}
           KART_KEY_PASSWORD: ${{ secrets.KART_KEY_PASSWORD }}
-        run: gradle :app:assembleRelease :app:bundleRelease --no-daemon
+        run: gradle :app:testReleaseUnitTest :app:assembleRelease :app:bundleRelease --no-daemon
       - name: Verify and collect release
         run: |
           set -euo pipefail

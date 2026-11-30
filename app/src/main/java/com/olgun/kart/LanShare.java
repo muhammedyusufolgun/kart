@@ -39,6 +39,8 @@ final class LanShare {
  private NsdManager.RegistrationListener registration;
  private NsdManager.DiscoveryListener discovery;
  private String registeredName="";
+ private Network activeNetwork; private String activeAddress=""; private long startedAt; private boolean foreground;
+ private final Runnable monitor=new Runnable(){public void run(){if(!foreground)return;refresh();ui.postDelayed(this,2000);}};
  LanShare(MainActivity a){
   activity=a; nsd=(NsdManager)a.getSystemService(Context.NSD_SERVICE);cm=(ConnectivityManager)a.getSystemService(Context.CONNECTIVITY_SERVICE);
   prefs=a.getSharedPreferences("kart_lan",Context.MODE_PRIVATE);
@@ -54,14 +56,18 @@ final class LanShare {
   throw new IOException("Wi-Fi IPv4 adresi bulunamadı");
  }
  private void toast(String msg){ui.post(()->{if(running&&!activity.isDestroyed())activity.toast(msg);});}
- void start(){
-  if(running)return;running=true;int g=++generation;peers.clear();
-  Network n=wifi();if(n==null)return;
-  startDiscovery(g);
-  new Thread(()->serve(n,g),"kart-lan-server").start();
+ void start(){if(foreground)return;foreground=true;ui.removeCallbacks(monitor);monitor.run();}
+ private void refresh(){
+  Network n=wifi();String address="";if(n!=null)try{address=localAddress(n).getHostAddress();}catch(IOException ignored){}
+  if(n==null||address.isEmpty()){if(running)stopNetwork();return;}
+  if(!running||!n.equals(activeNetwork)||!address.equals(activeAddress)||(server==null&&SystemClock.elapsedRealtime()-startedAt>10000)||(registration==null&&SystemClock.elapsedRealtime()-startedAt>10000)){
+   stopNetwork();activeNetwork=n;activeAddress=address;running=true;startedAt=SystemClock.elapsedRealtime();int g=++generation;
+   startDiscovery(g);Network network=n;new Thread(()->serve(network,g),"kart-lan-server").start();
+  }else if(discovery==null)startDiscovery(g);
  }
- void stop(){
-  running=false;generation++;sending=false;peers.clear();
+ void stop(){foreground=false;ui.removeCallbacks(monitor);stopNetwork();}
+ private void stopNetwork(){
+  running=false;generation++;sending=false;peers.clear();registeredName="";activeNetwork=null;activeAddress="";
   if(discovery!=null){try{nsd.stopServiceDiscovery(discovery);}catch(Exception ignored){}discovery=null;}
   if(registration!=null){try{nsd.unregisterService(registration);}catch(Exception ignored){}registration=null;}
   SSLServerSocket old=server;server=null;if(old!=null)try{old.close();}catch(IOException ignored){}
@@ -86,7 +92,7 @@ final class LanShare {
  private static String code(String pin,String nonce)throws GeneralSecurityException{return hash((pin+":"+nonce).getBytes(StandardCharsets.US_ASCII)).substring(0,12).toUpperCase(Locale.ROOT);}
  private String randomString(int bytes){byte[] b=new byte[bytes];random.nextBytes(b);return Base64.encodeToString(b,Base64.NO_WRAP|Base64.URL_SAFE|Base64.NO_PADDING);}
  private static String fingerprint(X509Certificate cert)throws GeneralSecurityException{return hash(cert.getEncoded());}
- private KeyStore keys()throws Exception{
+ private synchronized KeyStore keys()throws Exception{
   KeyStore k=KeyStore.getInstance("AndroidKeyStore");k.load(null);
   if(!k.containsAlias(ALIAS)){
    KeyPairGenerator gen=KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_RSA,"AndroidKeyStore");
@@ -127,7 +133,7 @@ final class LanShare {
    KeyStore k=keys();String pin=fingerprint((X509Certificate)k.getCertificate(ALIAS));
    ss=(SSLServerSocket)serverContext(k).getServerSocketFactory().createServerSocket();
    ss.setEnabledProtocols(new String[]{"TLSv1.2"});ss.bind(new InetSocketAddress(localAddress(n),0));
-   if(!alive(g))return;server=ss;int port=ss.getLocalPort();
+   if(!alive(g))return;server=ss;if(!alive(g))return;int port=ss.getLocalPort();
    ui.post(()->{if(alive(g))register(port,pin,g);});
    while(alive(g)){SSLSocket s=(SSLSocket)ss.accept();sockets.add(s);try(SSLSocket connection=s){s.setSoTimeout(120000);receive(s,pin,g);}catch(Exception e){if(alive(g))toast("Aktarım tamamlanamadı");}finally{sockets.remove(s);}}
   }catch(Exception e){if(alive(g))toast("Wi-Fi alıcısı başlatılamadı: "+e.getMessage());}
@@ -137,7 +143,7 @@ final class LanShare {
   NsdServiceInfo info=new NsdServiceInfo();info.setServiceName(ownName);info.setServiceType(TYPE);info.setPort(port);info.setAttribute("fp",pin);
   registration=new NsdManager.RegistrationListener(){
    public void onServiceRegistered(NsdServiceInfo s){ui.post(()->{if(alive(g)){registeredName=s.getServiceName();peers.remove(registeredName);}});}
-   public void onRegistrationFailed(NsdServiceInfo s,int e){toast("Wi-Fi cihazı duyurulamadı");}
+   public void onRegistrationFailed(NsdServiceInfo s,int e){ui.post(()->{if(alive(g)){registration=null;toast("Wi-Fi cihazı duyurulamadı");}});}
    public void onServiceUnregistered(NsdServiceInfo s){}
    public void onUnregistrationFailed(NsdServiceInfo s,int e){}
   };
@@ -145,7 +151,7 @@ final class LanShare {
  }
  private boolean approve(String title,String msg,String positive,int g,Callable<Boolean> action)throws Exception{
   CountDownLatch latch=new CountDownLatch(1);boolean[] yes={false};AlertDialog[] dialog={null};
-  ui.post(()->{if(!alive(g)||activity.isFinishing()){latch.countDown();return;}
+  ui.post(()->{if(!alive(g)||activity.isFinishing()||activity.isDestroyed()){latch.countDown();return;}
    dialog[0]=new AlertDialog.Builder(activity).setTitle(title).setMessage(msg).setNegativeButton("Reddet",(d,w)->{})
     .setPositiveButton(positive,(d,w)->{if(alive(g)){try{yes[0]=action.call();}catch(Exception ignored){}}})
     .setOnDismissListener(d->latch.countDown()).create();dialog[0].show();
@@ -155,15 +161,19 @@ final class LanShare {
  private void receive(SSLSocket s,String pin,int g)throws Exception{
   s.startHandshake();DataInputStream in=new DataInputStream(new BufferedInputStream(s.getInputStream()));DataOutputStream out=new DataOutputStream(new BufferedOutputStream(s.getOutputStream()));
   if(!MAGIC.equals(in.readUTF()))return;String mode=in.readUTF();
-  if("PAIR".equals(mode)){
+  if("SEND".equals(mode)){String token=in.readUTF();boolean valid=token.matches("[A-Za-z0-9_-]{43}")&&prefs.getBoolean("incoming."+hash(token.getBytes(StandardCharsets.US_ASCII)),false);out.writeBoolean(valid);out.flush();if(!valid)mode=in.readUTF();}
+  if("PAIR2".equals(mode)){
+   String nonce=in.readUTF(),senderName=in.readUTF(),senderPin=in.readUTF(),reverseToken=in.readUTF();
+   if(!nonce.matches("[A-Za-z0-9_-]{22}")||!senderName.matches("Kart-[0-9a-f]{8}")||!senderPin.matches("[0-9a-f]{64}")||!reverseToken.matches("[A-Za-z0-9_-]{43}"))return;
+   if(!approve("Cihaz eşleştirme","İki cihazda aynı kodu doğrulayın:\n"+code(pin+senderPin,nonce),"Eşleştir",g,()->true)){out.writeBoolean(false);out.flush();return;}
+   String token=randomString(32);if(!prefs.edit().putBoolean("incoming."+hash(token.getBytes(StandardCharsets.US_ASCII)),true).putString("pin."+senderName,senderPin).putString("token."+senderName,reverseToken).commit()){out.writeBoolean(false);out.flush();return;}
+   out.writeBoolean(true);out.writeUTF(token);out.flush();
+  }else if("PAIR".equals(mode)){
    String nonce=in.readUTF();if(!nonce.matches("[A-Za-z0-9_-]{22}"))return;
    if(!approve("Cihaz eşleştirme","İki cihazda aynı kodu doğrulayın:\n"+code(pin,nonce),"Eşleştir",g,()->true)){out.writeBoolean(false);out.flush();return;}
    String token=randomString(32);if(!prefs.edit().putBoolean("incoming."+hash(token.getBytes(StandardCharsets.US_ASCII)),true).commit()){out.writeBoolean(false);out.flush();return;}
    out.writeBoolean(true);out.writeUTF(token);out.flush();
-  }else if("SEND".equals(mode)){
-   String token=in.readUTF();boolean valid=token.matches("[A-Za-z0-9_-]{43}")&&prefs.getBoolean("incoming."+hash(token.getBytes(StandardCharsets.US_ASCII)),false);
-   out.writeBoolean(valid);out.flush();if(!valid)return;
-  }else return;
+  }else if(!"SEND".equals(mode))return;
   int len=in.readInt();if(len<=0||len>MAX)throw new IOException("Kayıt boyutu geçersiz");
   byte[] bytes=new byte[len];in.readFully(bytes);JSONObject record=new JSONObject(new String(bytes,StandardCharsets.UTF_8));
   String name=record.getString("name");if(name.trim().isEmpty()||name.length()>200)throw new IOException("Kayıt adı geçersiz");
@@ -173,12 +183,13 @@ final class LanShare {
  void send(JSONObject record){
   if(sending){toast("Bir aktarım zaten sürüyor");return;}
   if(wifi()==null){toast("İki cihazı aynı Wi-Fi ağına bağlayın");return;}
-  if(discovery==null||server==null){stop();start();}
+  refresh();if(!running){toast("Wi-Fi bağlantısı henüz hazır değil");return;}
   final byte[] payload=record.toString().getBytes(StandardCharsets.UTF_8);
   if(payload.length>MAX){toast("Kayıt 8 MB sınırını aşıyor");return;}
   sending=true;int g=generation;toast("Aynı Wi-Fi ağındaki cihazlar aranıyor...");
-  ui.postDelayed(()->{if(!alive(g))return;choosePeer(payload,g);},peers.isEmpty()?2500:0);
+  awaitPeers(payload,g,SystemClock.elapsedRealtime()+10000);
  }
+ private void awaitPeers(byte[] payload,int g,long deadline){if(!alive(g))return;if(!peers.isEmpty()||SystemClock.elapsedRealtime()>=deadline){choosePeer(payload,g);return;}ui.postDelayed(()->awaitPeers(payload,g,deadline),500);}
  private void choosePeer(byte[] payload,int g){
   if(!alive(g))return;
   ArrayList<String> names=new ArrayList<>(peers.keySet());
@@ -208,13 +219,16 @@ final class LanShare {
    try(SSLSocket s=(SSLSocket)clientContext(advertised).getSocketFactory().createSocket(raw,info.getHost().getHostAddress(),info.getPort(),true)){
     s.setEnabledProtocols(new String[]{"TLSv1.2"});s.startHandshake();if(!alive(g))return;
     DataInputStream in=new DataInputStream(new BufferedInputStream(s.getInputStream()));DataOutputStream out=new DataOutputStream(new BufferedOutputStream(s.getOutputStream()));out.writeUTF(MAGIC);
-    if(known==null||token==null){
-     String nonce=randomString(16);out.writeUTF("PAIR");out.writeUTF(nonce);out.flush();
-     if(!approve("Cihaz eşleştirme","Karşı cihazda aynı kodu doğrulayın:\n"+code(advertised,nonce),"Eşleştir",g,()->true))return;
+    boolean needsPair=known==null||token==null;
+    if(!needsPair){out.writeUTF("SEND");out.writeUTF(token);out.flush();needsPair=!in.readBoolean();}
+    if(needsPair){
+     String senderPin=fingerprint((X509Certificate)keys().getCertificate(ALIAS)),nonce=randomString(16),reverseToken=randomString(32);
+     out.writeUTF("PAIR2");out.writeUTF(nonce);out.writeUTF(ownName);out.writeUTF(senderPin);out.writeUTF(reverseToken);out.flush();
+     if(!approve("Cihaz eşleştirme","Karşı cihazda aynı kodu doğrulayın:\n"+code(advertised+senderPin,nonce),"Eşleştir",g,()->true))return;
      if(!in.readBoolean())throw new IOException("Eşleştirme reddedildi");
      token=in.readUTF();if(!token.matches("[A-Za-z0-9_-]{43}"))throw new IOException("Eşleşme anahtarı geçersiz");
-     if(!prefs.edit().putString("pin."+name,advertised).putString("token."+name,token).commit())throw new IOException("Eşleşme kaydedilemedi");
-    }else{out.writeUTF("SEND");out.writeUTF(token);out.flush();if(!in.readBoolean()){prefs.edit().remove("pin."+name).remove("token."+name).apply();throw new IOException("Eşleşme sona ermiş; yeniden Gönder'e basın");}}
+     if(!prefs.edit().putString("pin."+name,advertised).putString("token."+name,token).putBoolean("incoming."+hash(reverseToken.getBytes(StandardCharsets.US_ASCII)),true).commit())throw new IOException("Eşleşme kaydedilemedi");
+    }
     if(!alive(g))return;out.writeInt(payload.length);out.write(payload);out.flush();
     toast(in.readBoolean()?"Eşleşme karşı cihazda kaydedildi":"Kayıt kabul edilmedi veya kaydedilemedi");
    }

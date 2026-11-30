@@ -4,7 +4,7 @@ def signingReady = signingFile && System.getenv('KART_STORE_PASSWORD') && System
 android {
  namespace 'com.olgun.kart'
  compileSdk 36
- defaultConfig { applicationId 'com.olgun.kart'; minSdk 24; targetSdk 36; versionCode 5; versionName '1.4' }
+ defaultConfig { applicationId 'com.olgun.kart'; minSdk 24; targetSdk 36; versionCode 6; versionName '1.5' }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
  signingConfigs {
   if (signingReady) {
@@ -23,4 +23,4 @@ android {
   }
  }
 }
-dependencies { implementation 'com.google.mlkit:text-recognition:16.0.1' }
+dependencies { implementation 'com.google.mlkit:text-recognition:16.0.1'; testImplementation 'junit:junit:4.13.2' }
