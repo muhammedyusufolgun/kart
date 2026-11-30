@@ -63,7 +63,7 @@ final class LanShare {
   if(!running||!n.equals(activeNetwork)||!address.equals(activeAddress)||(server==null&&SystemClock.elapsedRealtime()-startedAt>10000)||(registration==null&&SystemClock.elapsedRealtime()-startedAt>10000)){
    stopNetwork();activeNetwork=n;activeAddress=address;running=true;startedAt=SystemClock.elapsedRealtime();int g=++generation;
    startDiscovery(g);Network network=n;new Thread(()->serve(network,g),"kart-lan-server").start();
-  }else if(discovery==null)startDiscovery(g);
+  }else if(discovery==null)startDiscovery(generation);
  }
  void stop(){foreground=false;ui.removeCallbacks(monitor);stopNetwork();}
  private void stopNetwork(){
