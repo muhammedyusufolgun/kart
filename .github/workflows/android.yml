@@ -55,7 +55,8 @@ jobs:
           aab=app/build/outputs/bundle/release/app-release.aab
           "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 "$apk"
           if [[ "$RELEASE_SIGNED" == true ]]; then
-            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk"
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk" | tee dist/APK-signature.txt
+            "$ANDROID_HOME/build-tools/36.0.0/aapt" dump permissions "$apk" > dist/APK-permissions.txt
             jarsigner -verify "$aab"
             cp "$apk" dist/Kart-Eslesme.apk
             cp "$aab" dist/Kart-Eslesme.aab
