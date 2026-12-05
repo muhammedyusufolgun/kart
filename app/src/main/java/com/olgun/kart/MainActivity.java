@@ -27,7 +27,7 @@ public class MainActivity extends Activity {
  final Handler ui=new Handler(Looper.getMainLooper()); final ExecutorService pdfWorker=Executors.newSingleThreadExecutor(); boolean importing=false; 
  LinkedHashMap<Integer,String> questions=new LinkedHashMap<>(),answers=new LinkedHashMap<>();
  ArrayList<JSONObject> saved=new ArrayList<>(); int green=Color.rgb(220,252,231),dark=Color.rgb(22,101,52);
- int chosenCount=0; boolean practice=false; int cardMode=1; Button[] modeButtons=new Button[3]; String activeName=""; int selectedRecord=-1;
+ int chosenCount=0; boolean practice=false; boolean reversedCards=false; int cardMode=1; Button[] modeButtons=new Button[3]; String activeName=""; int selectedRecord=-1;
  int dp(float x){return (int)(x*getResources().getDisplayMetrics().density+0.5f);}
  GradientDrawable bg(int color){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(12));d.setStroke(dp(1),Color.rgb(134,239,172));return d;}
  TextView text(String s,int size){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(dark);t.setPadding(dp(12),dp(12),dp(12),dp(12));return t;}
@@ -62,12 +62,14 @@ public class MainActivity extends Activity {
  String[] labels={"Tekli","İkili","Dörtlü"};int[] modes={1,2,4};
  for(int i=0;i<3;i++){final int mode=modes[i];Button b=new Button(this);b.setText(labels[i]);b.setAllCaps(false);b.setTextColor(Color.DKGRAY);b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(0);b.setMinimumHeight(0);b.setPadding(0,0,0,0);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(32),1);if(i>0)p.leftMargin=gapMm();startRow.addView(b,p);modeButtons[i]=b;b.setOnClickListener(v->{cardMode=mode;render();});}
  compactAction(startRow,"Karıştır",Color.rgb(245,241,226),this::shuffleCards);
+ compactAction(startRow,"Ters",Color.rgb(221,214,254),()->{reversedCards=!reversedCards;render();});
+ for(int j=0;j<startRow.getChildCount();j++){View v=startRow.getChildAt(j);LinearLayout.LayoutParams p=(LinearLayout.LayoutParams)v.getLayoutParams();p.weight=1f;p.setMargins(j==0?0:gapMm(),0,0,0);v.setLayoutParams(p);if(v instanceof Button)((Button)v).setTextSize(12); }
  updateModeButtons();
  items=new LinearLayout(this);items.setOrientation(1);root.addView(items);
  TextView footer=text("Muhammed Yusuf OLGUN",13);footer.setTextColor(Color.DKGRAY);footer.setGravity(Gravity.CENTER);footer.setPadding(dp(8),dp(10),dp(8),dp(8));frame.addView(footer);
  load();showLibrary();render();lan=new LanShare(this);
  }
- void resetHome(){if(importing){toast("Dosya okunuyor");return;}cancelRename();activeRecord=null;practice=false;chosenCount=0;cardMode=1;questions.clear();answers.clear();activeName="";selectedRecord=-1;render();showLibrary();Toast.makeText(this,"Başlangıç ekranına dönüldü",Toast.LENGTH_SHORT).show();}
+ void resetHome(){if(importing){toast("Dosya okunuyor");return;}cancelRename();activeRecord=null;practice=false;chosenCount=0;cardMode=1;reversedCards=false;questions.clear();answers.clear();activeName="";selectedRecord=-1;render();showLibrary();Toast.makeText(this,"Başlangıç ekranına dönüldü",Toast.LENGTH_SHORT).show();}
  void pick(int code,String type){if(importing){toast("Dosya okunuyor");return;}cancelRename();Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType(type);i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,code);}
  LinkedHashMap<Integer,String> parse(String raw){return CardParser.parse(raw);}
  JSONObject mapJson(LinkedHashMap<Integer,String> map)throws JSONException{JSONObject o=new JSONObject();for(Map.Entry<Integer,String> e:map.entrySet())o.put(String.valueOf(e.getKey()),e.getValue());return o;}
@@ -174,8 +176,9 @@ public class MainActivity extends Activity {
  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,cols==1?-2:height,1);if(index%cols!=0)lp.leftMargin=gap;row.addView(card,lp);if(cols==1)card.setMinimumHeight(base);
  LinearLayout content=new LinearLayout(this);content.setOrientation(1);content.setGravity(Gravity.CENTER);
  if(cols==1)card.addView(content,new LinearLayout.LayoutParams(-1,-2));else{ScrollView sc=new ScrollView(this);sc.setFillViewport(true);card.addView(sc,new LinearLayout.LayoutParams(-1,-1));sc.addView(content,new ScrollView.LayoutParams(-1,-2));}
- TextView q=text(n+". "+e.getValue(),cols==1?20:16);q.setTypeface(null,Typeface.BOLD);q.setTextColor(Color.BLACK);q.setGravity(Gravity.CENTER);content.addView(q);
- String a=answers.get(n);TextView answer=text(a==null||a.isEmpty()?"Bu numaraya ait cevap bulunamadı":a,cols==1?18:14);answer.setGravity(Gravity.CENTER);answer.setTextColor(Color.BLACK);answer.setBackground(outlined(Color.WHITE,12));answer.setVisibility(View.GONE);content.addView(answer);
+ String a=answers.get(n);String matched=a==null||a.isEmpty()?"Bu numaraya ait cevap bulunamadı":a;
+ TextView q=text(n+". "+(reversedCards?matched:e.getValue()),cols==1?20:16);q.setTypeface(null,Typeface.BOLD);q.setTextColor(Color.BLACK);q.setGravity(Gravity.CENTER);content.addView(q);
+ TextView answer=text(reversedCards?e.getValue():matched,cols==1?18:14);answer.setGravity(Gravity.CENTER);answer.setTextColor(Color.BLACK);answer.setBackground(outlined(Color.WHITE,12));answer.setVisibility(View.GONE);content.addView(answer);
  View.OnClickListener flip=v->answer.setVisibility(answer.getVisibility()==View.GONE?View.VISIBLE:View.GONE);card.setOnClickListener(flip);content.setOnClickListener(flip);q.setOnClickListener(flip);answer.setOnClickListener(flip);
  index++; }
  if(cols==2&&index%2!=0){View empty=new View(this);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,height,1);p.leftMargin=gap;row.addView(empty,p);}
