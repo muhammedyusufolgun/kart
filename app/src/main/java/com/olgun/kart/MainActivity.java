@@ -140,7 +140,7 @@ public class MainActivity extends Activity {
  }
  group.setOnCheckedChangeListener((g,id)->{selectedRecord=id-20000;if(renaming!=null&&saved.indexOf(renaming)!=selectedRecord)cancelRename();});
  LinearLayout actions=new LinearLayout(this);actions.setOrientation(LinearLayout.HORIZONTAL);library.addView(actions);
- colored(actions,"Seç ve Kullan",green,()->{
+ colored(actions,"Seç ve Kullan",Color.rgb(252,250,241),()->{
   if(selectedRecord<0||selectedRecord>=saved.size()){Toast.makeText(this,"Önce listeden bir eşleşme seçin",Toast.LENGTH_SHORT).show();return;}
   cancelRename();JSONObject o=saved.get(selectedRecord);String name=o.optString("name","İsimsiz");
   fromJson(o.optJSONObject("questions"),questions);fromJson(o.optJSONObject("answers"),answers);
@@ -159,14 +159,14 @@ public class MainActivity extends Activity {
  .setNegativeButton("Hayır",null).setPositiveButton("Evet, sil",(d2,w2)->{if(index>=0&&index<saved.size()){JSONObject removed=saved.get(index);if(removed==renaming)cancelRename();saved.remove(index);if(!persistChecked()){saved.add(index,removed);toast("Kayıt silinemedi");return;}if(removed==activeRecord){activeRecord=null;activeName="";questions.clear();answers.clear();practice=false;render();}selectedRecord=-1;showLibrary();}}).show()).show();
  }
  int gapMm(){return Math.max(1,Math.round(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_MM,1,getResources().getDisplayMetrics())));}
- void updateModeButtons(){int[] modes={1,2,4};for(int i=0;i<3;i++){if(modeButtons[i]==null)continue;GradientDrawable d=new GradientDrawable();d.setCornerRadius(dp(8));d.setColor(cardMode==modes[i]?Color.rgb(156,163,175):Color.rgb(229,231,235));modeButtons[i].setBackground(d);modeButtons[i].setSelected(cardMode==modes[i]);}}
+ void updateModeButtons(){int[] modes={1,2,4};for(int i=0;i<3;i++){if(modeButtons[i]==null)continue;GradientDrawable d=new GradientDrawable();d.setCornerRadius(dp(8));d.setColor(cardMode==modes[i]?Color.rgb(220,252,231):Color.rgb(229,231,235));modeButtons[i].setBackground(d);modeButtons[i].setSelected(cardMode==modes[i]);}}
  void render(){updateModeButtons();items.removeAllViews();if(questions.isEmpty()){items.addView(text("Henüz soru yüklenmedi.",16));return;}
  if(!activeName.isEmpty())items.addView(text("Seçili kayıt: "+activeName,15));
  int cols=cardMode>=2?2:1;int gap=gapMm();int base=Math.max(dp(100),getResources().getDisplayMetrics().widthPixels-dp(40));int height=cardMode==4?(base-gap)/2:base;
  LinearLayout row=null;int index=0;
  for(Map.Entry<Integer,String> e:questions.entrySet()){int n=e.getKey();
  if(index%cols==0){row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.topMargin=cols==1?dp(8):(index==0?dp(8):gap);rp.bottomMargin=cols==1?dp(12):0;items.addView(row,rp);}
- LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setGravity(Gravity.CENTER);card.setPadding(dp(cols==1?12:4),dp(4),dp(cols==1?12:4),dp(4));card.setBackground(bg(green));
+ LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setGravity(Gravity.CENTER);card.setPadding(dp(cols==1?12:4),dp(4),dp(cols==1?12:4),dp(4));card.setBackground(bg(Color.rgb(252,250,241)));
  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,cols==1?-2:height,1);if(index%cols!=0)lp.leftMargin=gap;row.addView(card,lp);if(cols==1)card.setMinimumHeight(base);
  LinearLayout content=new LinearLayout(this);content.setOrientation(1);content.setGravity(Gravity.CENTER);
  if(cols==1)card.addView(content,new LinearLayout.LayoutParams(-1,-2));else{ScrollView sc=new ScrollView(this);sc.setFillViewport(true);card.addView(sc,new LinearLayout.LayoutParams(-1,-1));sc.addView(content,new ScrollView.LayoutParams(-1,-2));}
