@@ -38,7 +38,7 @@ public class MainActivity extends Activity {
  @Override public void onCreate(Bundle state){super.onCreate(state);getWindow().setStatusBarColor(Color.rgb(248,250,252));getWindow().setNavigationBarColor(Color.rgb(248,250,252));
  LinearLayout frame=new LinearLayout(this);frame.setOrientation(1);frame.setBackgroundColor(Color.rgb(248,250,252));setContentView(frame);
  if(Build.VERSION.SDK_INT>=35)frame.setOnApplyWindowInsetsListener((v,insets)->{android.graphics.Insets bars=insets.getInsets(android.view.WindowInsets.Type.systemBars()|android.view.WindowInsets.Type.displayCutout());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return insets;});
- LinearLayout header=new LinearLayout(this);header.setOrientation(LinearLayout.VERTICAL);header.setPadding(dp(16),dp(6),dp(16),dp(6));header.setBackgroundColor(Color.rgb(248,250,252));frame.addView(header,new LinearLayout.LayoutParams(-1,-2));
+ LinearLayout header=new LinearLayout(this);header.setOrientation(LinearLayout.VERTICAL);header.setPadding(dp(16),dp(6),dp(16),dp(6));GradientDrawable headerBorder=new GradientDrawable();headerBorder.setColor(Color.rgb(248,250,252));headerBorder.setStroke(dp(1),Color.BLACK);headerBorder.setCornerRadius(dp(6));header.setBackground(headerBorder);frame.addView(header,new LinearLayout.LayoutParams(-1,-2));
  TextView title=text("Kart-Eşleşme",27);title.setTypeface(null,Typeface.BOLD);title.setGravity(Gravity.CENTER);title.setTextColor(Color.WHITE);title.setBackground(bg(Color.BLACK));title.setOnClickListener(v->resetHome());header.addView(title,new LinearLayout.LayoutParams(-1,-2));
  ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);frame.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
  root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(8),dp(8),dp(8),dp(8));scroll.addView(root);
@@ -133,7 +133,7 @@ public class MainActivity extends Activity {
  void compactAction(LinearLayout parent,String label,int color,Runnable action){colored(parent,label,color,action);Button b=(Button)parent.getChildAt(parent.getChildCount()-1);b.setBackground(outlined(color,16));LinearLayout.LayoutParams p=(LinearLayout.LayoutParams)b.getLayoutParams();p.height=dp(32);p.weight=label.equals("Telefona Gönder")?1.55f:label.equals("Kaydı Sil")?0.85f:1.1f;p.setMargins(parent.getChildCount()==1?0:gapMm(),dp(1),0,0);b.setLayoutParams(p);}
  void showLibrary(){
  if(pendingHold!=null){ui.removeCallbacks(pendingHold);pendingHold=null;}library.removeAllViews();
- if(saved.isEmpty()){selectedRecord=-1;TextView empty=text("Henüz kayıtlı eşleşme yok.",14);empty.setPadding(dp(12),0,dp(12),0);empty.setIncludeFontPadding(false);empty.setTextColor(Color.BLACK);empty.setGravity(Gravity.CENTER);library.addView(empty);}
+ if(saved.isEmpty()){selectedRecord=-1;TextView empty=text("Henüz kayıtlı eşleşme yok.",14);empty.setPadding(dp(12),0,dp(12),0);empty.setIncludeFontPadding(false);empty.setTextColor(Color.RED);empty.setGravity(Gravity.CENTER);library.addView(empty);}
  if(selectedRecord>=saved.size())selectedRecord=-1;
  RadioGroup group=new RadioGroup(this);group.setOrientation(LinearLayout.VERTICAL);library.addView(group);
  for(int i=0;i<saved.size();i++){
