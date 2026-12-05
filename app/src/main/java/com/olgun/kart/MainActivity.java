@@ -42,23 +42,26 @@ public class MainActivity extends Activity {
  TextView title=text("Kart-Eşleşme",27);title.setTypeface(null,Typeface.BOLD);title.setGravity(Gravity.CENTER);title.setTextColor(Color.WHITE);title.setBackground(bg(Color.BLACK));title.setOnClickListener(v->resetHome());header.addView(title,new LinearLayout.LayoutParams(-1,-2));
  ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);frame.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
  root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(8),dp(8),dp(8),dp(8));scroll.addView(root);
- root.addView(text("Soruları ve cevapları ayrı yükleyin. Numaralı sorular aynı numaralı cevaplarla eşleştirilir.",14));
- LinearLayout importRow=new LinearLayout(this);importRow.setOrientation(LinearLayout.HORIZONTAL);importRow.setWeightSum(6f);root.addView(importRow,new LinearLayout.LayoutParams(-1,-2));
+ LinearLayout importPanel=sectionPanel();
+ importPanel.addView(text("Soruları ve cevapları ayrı yükleyin. Numaralı sorular aynı numaralı cevaplarla eşleştirilir.",14));
+ LinearLayout importRow=new LinearLayout(this);importRow.setOrientation(LinearLayout.HORIZONTAL);importRow.setWeightSum(6f);importPanel.addView(importRow,new LinearLayout.LayoutParams(-1,-2));
  colored(importRow,"Soru\nPDF",Color.rgb(254,202,202),()->pick(301,"application/pdf"));
  colored(importRow,"Cevap\nPDF",Color.rgb(254,202,202),()->pick(302,"application/pdf"));
  colored(importRow,"Soru\nTXT",Color.rgb(254,240,138),()->pick(101,"text/plain"));
  colored(importRow,"Cevap\nTXT",Color.rgb(254,240,138),()->pick(102,"text/plain"));
  colored(importRow,"Soru\nResim",green,()->pick(201,"image/*"));
  colored(importRow,"Cevap\nResim",green,()->pick(202,"image/*"));
- renameInput=new EditText(this);renameInput.setSingleLine(true);renameInput.setHint("Kayıt adı");renameInput.setVisibility(View.GONE);root.addView(renameInput);
- LinearLayout saveRow=new LinearLayout(this);saveRow.setOrientation(LinearLayout.HORIZONTAL);LinearLayout.LayoutParams saveRowLp=new LinearLayout.LayoutParams(-1,-2);saveRowLp.bottomMargin=dp(20);root.addView(saveRow,saveRowLp);
+ renameInput=new EditText(this);renameInput.setSingleLine(true);renameInput.setHint("Kayıt adı");renameInput.setVisibility(View.GONE);importPanel.addView(renameInput);
+ LinearLayout saveRow=new LinearLayout(this);saveRow.setOrientation(LinearLayout.HORIZONTAL);LinearLayout.LayoutParams saveRowLp=new LinearLayout.LayoutParams(-1,-2);saveRowLp.bottomMargin=0;importPanel.addView(saveRow,saveRowLp);
  colored(saveRow,"Telefon Eşleştir",Color.rgb(186,230,253),()->{if(lan!=null)lan.pair();});
  colored(saveRow,"Eşleşmeyi İsimle Kaydet",Color.rgb(245,241,226),this::savePrompt);saveButton=(Button)saveRow.getChildAt(1);saveRow.getChildAt(0).setBackground(outlined(Color.rgb(186,230,253),27));saveButton.setBackground(outlined(Color.rgb(245,241,226),27));
  LinearLayout.LayoutParams pairLp=(LinearLayout.LayoutParams)saveRow.getChildAt(0).getLayoutParams();pairLp.weight=1.45f;((Button)saveRow.getChildAt(0)).setMaxLines(1);saveButton.setMaxLines(1);pairLp.setMargins(0,dp(3),0,dp(3));saveRow.getChildAt(0).setLayoutParams(pairLp);
  LinearLayout.LayoutParams saveLp=(LinearLayout.LayoutParams)saveButton.getLayoutParams();saveLp.weight=2.55f;saveLp.setMargins(gapMm(),dp(3),0,dp(3));saveButton.setLayoutParams(saveLp);
- TextView libraryTitle=text("Kayıtlı Eşleşmeler",21);libraryTitle.setTypeface(null,Typeface.BOLD);libraryTitle.setGravity(Gravity.CENTER);libraryTitle.setPadding(dp(12),dp(6),dp(12),0);root.addView(libraryTitle);library=new LinearLayout(this);library.setOrientation(1);root.addView(library);
- TextView splitTitle=text("Kart Böl",21);splitTitle.setTypeface(null,Typeface.BOLD);splitTitle.setGravity(Gravity.CENTER);LinearLayout.LayoutParams splitLp=new LinearLayout.LayoutParams(-1,-2);splitLp.topMargin=dp(20);root.addView(splitTitle,splitLp);splitTitle.setOnClickListener(v->{cardMode=1;render();});
- LinearLayout startRow=new LinearLayout(this);startRow.setOrientation(LinearLayout.HORIZONTAL);root.addView(startRow,new LinearLayout.LayoutParams(-1,-2));
+ LinearLayout libraryPanel=sectionPanel();
+ TextView libraryTitle=text("Kayıtlı Eşleşmeler",21);libraryTitle.setTypeface(null,Typeface.BOLD);libraryTitle.setGravity(Gravity.CENTER);libraryTitle.setPadding(dp(12),dp(6),dp(12),0);libraryPanel.addView(libraryTitle);library=new LinearLayout(this);library.setOrientation(1);libraryPanel.addView(library);
+ LinearLayout splitPanel=sectionPanel();
+ TextView splitTitle=text("Kart Böl",21);splitTitle.setTypeface(null,Typeface.BOLD);splitTitle.setGravity(Gravity.CENTER);LinearLayout.LayoutParams splitLp=new LinearLayout.LayoutParams(-1,-2);splitLp.topMargin=0;splitPanel.addView(splitTitle,splitLp);splitTitle.setOnClickListener(v->{cardMode=1;render();});
+ LinearLayout startRow=new LinearLayout(this);startRow.setOrientation(LinearLayout.HORIZONTAL);splitPanel.addView(startRow,new LinearLayout.LayoutParams(-1,-2));
  String[] labels={"Tekli","İkili","Dörtlü"};int[] modes={1,2,4};
  for(int i=0;i<3;i++){final int mode=modes[i];Button b=new Button(this);b.setText(labels[i]);b.setAllCaps(false);b.setTextColor(Color.DKGRAY);b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(0);b.setMinimumHeight(0);b.setPadding(0,0,0,0);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(32),1);if(i>0)p.leftMargin=gapMm();startRow.addView(b,p);modeButtons[i]=b;b.setOnClickListener(v->{cardMode=mode;render();});}
  compactAction(startRow,"Karıştır",Color.rgb(245,241,226),this::shuffleCards);
@@ -125,6 +128,7 @@ public class MainActivity extends Activity {
  @Override protected void onStart(){super.onStart();if(lan!=null)lan.start();}
  @Override protected void onStop(){if(pendingHold!=null){ui.removeCallbacks(pendingHold);pendingHold=null;}if(lan!=null)lan.stop();super.onStop();}
  @Override protected void onDestroy(){pdfWorker.shutdownNow();super.onDestroy();}
+ LinearLayout sectionPanel(){LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);GradientDrawable border=new GradientDrawable();border.setColor(Color.TRANSPARENT);border.setCornerRadius(dp(6));border.setStroke(dp(1),Color.BLACK);panel.setBackground(border);panel.setPadding(dp(5),dp(5),dp(5),dp(5));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(12);root.addView(panel,p);return panel;}
  GradientDrawable outlined(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));d.setStroke(dp(1),Color.BLACK);return d;}
  void compactAction(LinearLayout parent,String label,int color,Runnable action){colored(parent,label,color,action);Button b=(Button)parent.getChildAt(parent.getChildCount()-1);b.setBackground(outlined(color,16));LinearLayout.LayoutParams p=(LinearLayout.LayoutParams)b.getLayoutParams();p.height=dp(32);p.weight=label.equals("Telefona Gönder")?1.55f:label.equals("Kaydı Sil")?0.85f:1.1f;p.setMargins(parent.getChildCount()==1?0:gapMm(),dp(1),0,0);b.setLayoutParams(p);}
  void showLibrary(){
