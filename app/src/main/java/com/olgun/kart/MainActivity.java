@@ -39,7 +39,7 @@ public class MainActivity extends Activity {
  LinearLayout frame=new LinearLayout(this);frame.setOrientation(1);frame.setBackgroundColor(Color.rgb(248,250,252));setContentView(frame);
  if(Build.VERSION.SDK_INT>=35)frame.setOnApplyWindowInsetsListener((v,insets)->{android.graphics.Insets bars=insets.getInsets(android.view.WindowInsets.Type.systemBars()|android.view.WindowInsets.Type.displayCutout());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return insets;});
  LinearLayout header=new LinearLayout(this);header.setOrientation(LinearLayout.VERTICAL);header.setPadding(dp(16),dp(6),dp(16),dp(6));header.setBackgroundColor(Color.rgb(248,250,252));frame.addView(header,new LinearLayout.LayoutParams(-1,-2));
- TextView title=text("Kart-Eşleşme",27);title.setTypeface(null,Typeface.BOLD);title.setGravity(Gravity.CENTER);title.setTextColor(Color.WHITE);title.setBackground(bg(Color.rgb(20,83,45)));title.setOnClickListener(v->resetHome());header.addView(title,new LinearLayout.LayoutParams(-1,-2));
+ TextView title=text("Kart-Eşleşme",27);title.setTypeface(null,Typeface.BOLD);title.setGravity(Gravity.CENTER);title.setTextColor(Color.WHITE);title.setBackground(bg(Color.BLACK));title.setOnClickListener(v->resetHome());header.addView(title,new LinearLayout.LayoutParams(-1,-2));
  ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);frame.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
  root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(8),dp(8),dp(8),dp(8));scroll.addView(root);
  root.addView(text("Soruları ve cevapları ayrı yükleyin. Numaralı sorular aynı numaralı cevaplarla eşleştirilir.",14));
@@ -51,12 +51,12 @@ public class MainActivity extends Activity {
  colored(importRow,"Soru\nResim",green,()->pick(201,"image/*"));
  colored(importRow,"Cevap\nResim",green,()->pick(202,"image/*"));
  renameInput=new EditText(this);renameInput.setSingleLine(true);renameInput.setHint("Kayıt adı");renameInput.setVisibility(View.GONE);root.addView(renameInput);
- LinearLayout saveRow=new LinearLayout(this);saveRow.setOrientation(LinearLayout.HORIZONTAL);root.addView(saveRow,new LinearLayout.LayoutParams(-1,-2));
- colored(saveRow,"Telefon\nEşleştir",Color.rgb(186,230,253),()->{if(lan!=null)lan.pair();});
+ LinearLayout saveRow=new LinearLayout(this);saveRow.setOrientation(LinearLayout.HORIZONTAL);LinearLayout.LayoutParams saveRowLp=new LinearLayout.LayoutParams(-1,-2);saveRowLp.bottomMargin=dp(20);root.addView(saveRow,saveRowLp);
+ colored(saveRow,"Telefon Eşleştir",Color.rgb(186,230,253),()->{if(lan!=null)lan.pair();});
  colored(saveRow,"Eşleşmeyi İsimle Kaydet",Color.rgb(245,241,226),this::savePrompt);saveButton=(Button)saveRow.getChildAt(1);saveRow.getChildAt(0).setBackground(outlined(Color.rgb(186,230,253),27));saveButton.setBackground(outlined(Color.rgb(245,241,226),27));
- LinearLayout.LayoutParams pairLp=(LinearLayout.LayoutParams)saveRow.getChildAt(0).getLayoutParams();pairLp.weight=1f;pairLp.setMargins(0,dp(3),0,dp(3));saveRow.getChildAt(0).setLayoutParams(pairLp);
- LinearLayout.LayoutParams saveLp=(LinearLayout.LayoutParams)saveButton.getLayoutParams();saveLp.weight=2.8f;saveLp.setMargins(gapMm(),dp(3),0,dp(3));saveButton.setLayoutParams(saveLp);
- TextView libraryTitle=text("Kayıtlı Eşleşmeler",21);libraryTitle.setTypeface(null,Typeface.BOLD);libraryTitle.setPadding(dp(12),dp(6),dp(12),0);root.addView(libraryTitle);library=new LinearLayout(this);library.setOrientation(1);root.addView(library);
+ LinearLayout.LayoutParams pairLp=(LinearLayout.LayoutParams)saveRow.getChildAt(0).getLayoutParams();pairLp.weight=1.45f;((Button)saveRow.getChildAt(0)).setMaxLines(1);saveButton.setMaxLines(1);pairLp.setMargins(0,dp(3),0,dp(3));saveRow.getChildAt(0).setLayoutParams(pairLp);
+ LinearLayout.LayoutParams saveLp=(LinearLayout.LayoutParams)saveButton.getLayoutParams();saveLp.weight=2.55f;saveLp.setMargins(gapMm(),dp(3),0,dp(3));saveButton.setLayoutParams(saveLp);
+ TextView libraryTitle=text("Kayıtlı Eşleşmeler",21);libraryTitle.setTypeface(null,Typeface.BOLD);libraryTitle.setGravity(Gravity.CENTER);libraryTitle.setPadding(dp(12),dp(6),dp(12),0);root.addView(libraryTitle);library=new LinearLayout(this);library.setOrientation(1);root.addView(library);
  TextView splitTitle=text("Kart Böl",21);splitTitle.setTypeface(null,Typeface.BOLD);splitTitle.setGravity(Gravity.CENTER);LinearLayout.LayoutParams splitLp=new LinearLayout.LayoutParams(-1,-2);splitLp.topMargin=dp(20);root.addView(splitTitle,splitLp);splitTitle.setOnClickListener(v->{cardMode=1;render();});
  LinearLayout startRow=new LinearLayout(this);startRow.setOrientation(LinearLayout.HORIZONTAL);root.addView(startRow,new LinearLayout.LayoutParams(-1,-2));
  String[] labels={"Tekli","İkili","Dörtlü"};int[] modes={1,2,4};
@@ -126,7 +126,7 @@ public class MainActivity extends Activity {
  void compactAction(LinearLayout parent,String label,int color,Runnable action){colored(parent,label,color,action);Button b=(Button)parent.getChildAt(parent.getChildCount()-1);b.setBackground(outlined(color,16));LinearLayout.LayoutParams p=(LinearLayout.LayoutParams)b.getLayoutParams();p.height=dp(32);p.weight=label.equals("Telefona Gönder")?1.55f:label.equals("Kaydı Sil")?0.85f:1.1f;p.setMargins(parent.getChildCount()==1?0:gapMm(),dp(1),0,0);b.setLayoutParams(p);}
  void showLibrary(){
  if(pendingHold!=null){ui.removeCallbacks(pendingHold);pendingHold=null;}library.removeAllViews();
- if(saved.isEmpty()){selectedRecord=-1;TextView empty=text("Henüz kayıtlı eşleşme yok.",14);empty.setPadding(dp(12),dp(2),dp(12),dp(2));library.addView(empty);}
+ if(saved.isEmpty()){selectedRecord=-1;TextView empty=text("Henüz kayıtlı eşleşme yok.",14);empty.setPadding(dp(12),dp(2),dp(12),dp(2));empty.setGravity(Gravity.CENTER);library.addView(empty);}
  if(selectedRecord>=saved.size())selectedRecord=-1;
  RadioGroup group=new RadioGroup(this);group.setOrientation(LinearLayout.VERTICAL);library.addView(group);
  for(int i=0;i<saved.size();i++){
@@ -172,8 +172,8 @@ public class MainActivity extends Activity {
  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,cols==1?-2:height,1);if(index%cols!=0)lp.leftMargin=gap;row.addView(card,lp);if(cols==1)card.setMinimumHeight(base);
  LinearLayout content=new LinearLayout(this);content.setOrientation(1);content.setGravity(Gravity.CENTER);
  if(cols==1)card.addView(content,new LinearLayout.LayoutParams(-1,-2));else{ScrollView sc=new ScrollView(this);sc.setFillViewport(true);card.addView(sc,new LinearLayout.LayoutParams(-1,-1));sc.addView(content,new ScrollView.LayoutParams(-1,-2));}
- TextView q=text(n+". "+e.getValue(),cols==1?20:16);q.setTypeface(null,Typeface.BOLD);q.setGravity(Gravity.CENTER);content.addView(q);
- String a=answers.get(n);TextView answer=text(a==null||a.isEmpty()?"Bu numaraya ait cevap bulunamadı":a,cols==1?18:14);answer.setGravity(Gravity.CENTER);answer.setBackground(outlined(Color.WHITE,12));answer.setVisibility(View.GONE);content.addView(answer);
+ TextView q=text(n+". "+e.getValue(),cols==1?20:16);q.setTypeface(null,Typeface.BOLD);q.setTextColor(Color.BLACK);q.setGravity(Gravity.CENTER);content.addView(q);
+ String a=answers.get(n);TextView answer=text(a==null||a.isEmpty()?"Bu numaraya ait cevap bulunamadı":a,cols==1?18:14);answer.setGravity(Gravity.CENTER);answer.setTextColor(Color.BLACK);answer.setBackground(outlined(Color.WHITE,12));answer.setVisibility(View.GONE);content.addView(answer);
  View.OnClickListener flip=v->answer.setVisibility(answer.getVisibility()==View.GONE?View.VISIBLE:View.GONE);card.setOnClickListener(flip);content.setOnClickListener(flip);q.setOnClickListener(flip);answer.setOnClickListener(flip);
  index++; }
  if(cols==2&&index%2!=0){View empty=new View(this);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,height,1);p.leftMargin=gap;row.addView(empty,p);}
