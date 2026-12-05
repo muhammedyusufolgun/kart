@@ -53,7 +53,7 @@ public class MainActivity extends Activity {
  renameInput=new EditText(this);renameInput.setSingleLine(true);renameInput.setHint("Kayıt adı");renameInput.setVisibility(View.GONE);root.addView(renameInput);
  LinearLayout saveRow=new LinearLayout(this);saveRow.setOrientation(LinearLayout.HORIZONTAL);root.addView(saveRow,new LinearLayout.LayoutParams(-1,-2));
  colored(saveRow,"Telefon\nEşleştir",Color.rgb(186,230,253),()->{if(lan!=null)lan.pair();});
- colored(saveRow,"Eşleşmeyi İsimle Kaydet",Color.BLACK,this::savePrompt);saveButton=(Button)saveRow.getChildAt(1);saveRow.getChildAt(0).setBackground(outlined(Color.rgb(186,230,253),27));saveButton.setBackground(outlined(Color.BLACK,27));
+ colored(saveRow,"Eşleşmeyi İsimle Kaydet",Color.rgb(245,241,226),this::savePrompt);saveButton=(Button)saveRow.getChildAt(1);saveRow.getChildAt(0).setBackground(outlined(Color.rgb(186,230,253),27));saveButton.setBackground(outlined(Color.rgb(245,241,226),27));
  LinearLayout.LayoutParams pairLp=(LinearLayout.LayoutParams)saveRow.getChildAt(0).getLayoutParams();pairLp.weight=1f;pairLp.setMargins(0,dp(3),0,dp(3));saveRow.getChildAt(0).setLayoutParams(pairLp);
  LinearLayout.LayoutParams saveLp=(LinearLayout.LayoutParams)saveButton.getLayoutParams();saveLp.weight=2.8f;saveLp.setMargins(gapMm(),dp(3),0,dp(3));saveButton.setLayoutParams(saveLp);
  TextView libraryTitle=text("Kayıtlı Eşleşmeler",21);libraryTitle.setTypeface(null,Typeface.BOLD);libraryTitle.setPadding(dp(12),dp(6),dp(12),0);root.addView(libraryTitle);library=new LinearLayout(this);library.setOrientation(1);root.addView(library);
@@ -98,7 +98,7 @@ public class MainActivity extends Activity {
  try{JSONObject record=new JSONObject();record.put("name",name);record.put("questions",mapJson(questions));record.put("answers",mapJson(answers));record.put("created",System.currentTimeMillis());saved.add(record);if(!persistChecked()){saved.remove(record);toast("Kayıt yazılamadı");return;}activeRecord=record;activeName=name;selectedRecord=saved.size()-1;showLibrary();render();}catch(Exception e){toast("Kayıt yazılamadı");}}).show();
  }
  void toast(String message){Toast.makeText(this,message,Toast.LENGTH_LONG).show();}
- void cancelRename(){if(pendingHold!=null){ui.removeCallbacks(pendingHold);pendingHold=null;}if(renaming!=null&&renameInput.isShown())((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(renameInput.getWindowToken(),0);renaming=null;renameInput.setVisibility(View.GONE);saveButton.setBackground(outlined(Color.BLACK,27));saveButton.setTextColor(Color.WHITE);}
+ void cancelRename(){if(pendingHold!=null){ui.removeCallbacks(pendingHold);pendingHold=null;}if(renaming!=null&&renameInput.isShown())((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(renameInput.getWindowToken(),0);renaming=null;renameInput.setVisibility(View.GONE);saveButton.setBackground(outlined(Color.rgb(245,241,226),27));saveButton.setTextColor(Color.rgb(31,41,55));}
  void beginRename(JSONObject record){if(!saved.contains(record)||isFinishing()||isDestroyed())return;renaming=record;selectedRecord=saved.indexOf(record);renameInput.setText(record.optString("name"));renameInput.setVisibility(View.VISIBLE);saveButton.setBackground(outlined(Color.LTGRAY,27));saveButton.setTextColor(Color.DKGRAY);showLibrary();renameInput.requestFocus();renameInput.selectAll();renameInput.post(()->{if(renaming==record)((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(renameInput,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);});}
  void finishRename(){String name=renameInput.getText().toString().trim();if(name.isEmpty()||name.length()>200){toast("1–200 karakterlik bir isim girin");return;}JSONObject record=renaming;if(!saved.contains(record)){cancelRename();return;}String old=record.optString("name");try{record.put("name",name);if(!persistChecked()){record.put("name",old);toast("Kayıt yazılamadı");return;}if(record==activeRecord)activeName=name;((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(renameInput.getWindowToken(),0);cancelRename();showLibrary();render();}catch(JSONException e){toast("İsim değiştirilemedi");}}
  boolean persistChecked(){JSONArray a=new JSONArray();for(JSONObject o:saved)a.put(o);return getSharedPreferences("kart",0).edit().putString("saved",a.toString()).commit();}
@@ -142,7 +142,7 @@ public class MainActivity extends Activity {
  }
  group.setOnCheckedChangeListener((g,id)->{selectedRecord=id-20000;if(renaming!=null&&saved.indexOf(renaming)!=selectedRecord)cancelRename();});
  LinearLayout actions=new LinearLayout(this);actions.setOrientation(LinearLayout.HORIZONTAL);library.addView(actions);
- compactAction(actions,"Seç ve Kullan",Color.rgb(252,250,241),()->{
+ compactAction(actions,"Seç ve Kullan",Color.rgb(245,241,226),()->{
   if(selectedRecord<0||selectedRecord>=saved.size()){Toast.makeText(this,"Önce listeden bir eşleşme seçin",Toast.LENGTH_SHORT).show();return;}
   cancelRename();JSONObject o=saved.get(selectedRecord);String name=o.optString("name","İsimsiz");
   fromJson(o.optJSONObject("questions"),questions);fromJson(o.optJSONObject("answers"),answers);
@@ -168,7 +168,7 @@ public class MainActivity extends Activity {
  LinearLayout row=null;int index=0;
  for(Map.Entry<Integer,String> e:questions.entrySet()){int n=e.getKey();
  if(index%cols==0){row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.topMargin=cols==1?dp(8):(index==0?dp(8):gap);rp.bottomMargin=cols==1?dp(12):0;items.addView(row,rp);}
- LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setGravity(Gravity.CENTER);card.setPadding(dp(cols==1?12:4),dp(4),dp(cols==1?12:4),dp(4));card.setBackground(outlined(Color.rgb(252,250,241),12));
+ LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setGravity(Gravity.CENTER);card.setPadding(dp(cols==1?12:4),dp(4),dp(cols==1?12:4),dp(4));card.setBackground(outlined(Color.rgb(245,241,226),12));
  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,cols==1?-2:height,1);if(index%cols!=0)lp.leftMargin=gap;row.addView(card,lp);if(cols==1)card.setMinimumHeight(base);
  LinearLayout content=new LinearLayout(this);content.setOrientation(1);content.setGravity(Gravity.CENTER);
  if(cols==1)card.addView(content,new LinearLayout.LayoutParams(-1,-2));else{ScrollView sc=new ScrollView(this);sc.setFillViewport(true);card.addView(sc,new LinearLayout.LayoutParams(-1,-1));sc.addView(content,new ScrollView.LayoutParams(-1,-2));}
