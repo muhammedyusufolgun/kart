@@ -61,6 +61,7 @@ public class MainActivity extends Activity {
  LinearLayout startRow=new LinearLayout(this);startRow.setOrientation(LinearLayout.HORIZONTAL);root.addView(startRow,new LinearLayout.LayoutParams(-1,-2));
  String[] labels={"Tekli","İkili","Dörtlü"};int[] modes={1,2,4};
  for(int i=0;i<3;i++){final int mode=modes[i];Button b=new Button(this);b.setText(labels[i]);b.setAllCaps(false);b.setTextColor(Color.DKGRAY);b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(0);b.setMinimumHeight(0);b.setPadding(0,0,0,0);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(32),1);if(i>0)p.leftMargin=gapMm();startRow.addView(b,p);modeButtons[i]=b;b.setOnClickListener(v->{cardMode=mode;render();});}
+ compactAction(startRow,"Karıştır",Color.rgb(245,241,226),this::shuffleCards);
  updateModeButtons();
  items=new LinearLayout(this);items.setOrientation(1);root.addView(items);
  TextView footer=text("Muhammed Yusuf OLGUN",13);footer.setTextColor(Color.DKGRAY);footer.setGravity(Gravity.CENTER);footer.setPadding(dp(8),dp(10),dp(8),dp(8));frame.addView(footer);
@@ -141,7 +142,7 @@ public class MainActivity extends Activity {
   item.setOnTouchListener((v,event)->{switch(event.getActionMasked()){case MotionEvent.ACTION_DOWN:if(pendingHold!=null)ui.removeCallbacks(pendingHold);pendingHold=hold;fired[0]=false;down[0]=event.getX();down[1]=event.getY();ui.postDelayed(hold,3000);break;case MotionEvent.ACTION_MOVE:if(Math.abs(event.getX()-down[0])>dp(12)||Math.abs(event.getY()-down[1])>dp(12))ui.removeCallbacks(hold);break;case MotionEvent.ACTION_UP:case MotionEvent.ACTION_CANCEL:ui.removeCallbacks(hold);if(pendingHold==hold)pendingHold=null;break;}return fired[0];});
  }
  group.setOnCheckedChangeListener((g,id)->{selectedRecord=id-20000;if(renaming!=null&&saved.indexOf(renaming)!=selectedRecord)cancelRename();});
- LinearLayout actions=new LinearLayout(this);actions.setOrientation(LinearLayout.HORIZONTAL);library.addView(actions);
+ LinearLayout actions=new LinearLayout(this);actions.setOrientation(LinearLayout.HORIZONTAL);LinearLayout.LayoutParams actionsLp=new LinearLayout.LayoutParams(-1,-2);actionsLp.topMargin=dp(20);library.addView(actions,actionsLp);
  compactAction(actions,"Seç ve Kullan",Color.rgb(245,241,226),()->{
   if(selectedRecord<0||selectedRecord>=saved.size()){Toast.makeText(this,"Önce listeden bir eşleşme seçin",Toast.LENGTH_SHORT).show();return;}
   cancelRename();JSONObject o=saved.get(selectedRecord);String name=o.optString("name","İsimsiz");
@@ -162,6 +163,7 @@ public class MainActivity extends Activity {
  }
  int gapMm(){return Math.max(1,Math.round(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_MM,1,getResources().getDisplayMetrics())));}
  void updateModeButtons(){int[] modes={1,2,4};for(int i=0;i<3;i++){if(modeButtons[i]==null)continue;GradientDrawable d=new GradientDrawable();d.setCornerRadius(dp(16));d.setStroke(dp(1),Color.BLACK);d.setColor(cardMode==modes[i]?Color.rgb(220,252,231):Color.rgb(229,231,235));modeButtons[i].setBackground(d);modeButtons[i].setSelected(cardMode==modes[i]);}}
+ void shuffleCards(){if(questions.size()<2){toast("Karıştırmak için en az iki kart gerekli");return;}ArrayList<Integer> before=new ArrayList<>(questions.keySet());ArrayList<Integer> order=new ArrayList<>(before);Collections.shuffle(order);if(order.equals(before))Collections.swap(order,0,1);LinkedHashMap<Integer,String> reordered=new LinkedHashMap<>();for(Integer n:order)reordered.put(n,questions.get(n));questions.clear();questions.putAll(reordered);render();}
  void render(){updateModeButtons();items.removeAllViews();if(questions.isEmpty()){items.addView(text("Henüz soru yüklenmedi.",16));return;}
  if(!activeName.isEmpty())items.addView(text("Seçili kayıt: "+activeName,15));
  int cols=cardMode>=2?2:1;int gap=gapMm();int base=Math.max(dp(100),getResources().getDisplayMetrics().widthPixels-dp(40));int height=cardMode==4?(base-gap)/2:base;
