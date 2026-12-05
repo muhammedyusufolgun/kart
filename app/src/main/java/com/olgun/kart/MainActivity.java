@@ -59,8 +59,8 @@ public class MainActivity extends Activity {
  LinearLayout.LayoutParams saveLp=(LinearLayout.LayoutParams)saveButton.getLayoutParams();saveLp.weight=2.55f;saveLp.height=dp(32);saveLp.setMargins(gapMm(),dp(3),0,dp(3));saveButton.setLayoutParams(saveLp);
  LinearLayout libraryPanel=sectionPanel();
  TextView libraryTitle=text("Kayıtlı Eşleşmeler",21);libraryTitle.setTypeface(null,Typeface.BOLD);libraryTitle.setGravity(Gravity.CENTER);libraryTitle.setPadding(dp(12),0,dp(12),0);libraryTitle.setIncludeFontPadding(false);libraryPanel.addView(libraryTitle);library=new LinearLayout(this);library.setOrientation(1);libraryPanel.addView(library);
- LinearLayout splitPanel=sectionPanel();
- TextView splitTitle=text("Kart Böl",21);splitTitle.setTypeface(null,Typeface.BOLD);splitTitle.setGravity(Gravity.CENTER);LinearLayout.LayoutParams splitLp=new LinearLayout.LayoutParams(-1,-2);splitLp.topMargin=0;splitPanel.addView(splitTitle,splitLp);splitTitle.setOnClickListener(v->{cardMode=1;render();});
+ LinearLayout splitPanel=sectionPanel();splitPanel.setPadding(dp(5),0,dp(5),dp(5));
+ TextView splitTitle=text("Kart Böl",21);splitTitle.setTypeface(null,Typeface.BOLD);splitTitle.setGravity(Gravity.CENTER);splitTitle.setPadding(dp(12),0,dp(12),dp(12));splitTitle.setIncludeFontPadding(false);LinearLayout.LayoutParams splitLp=new LinearLayout.LayoutParams(-1,-2);splitLp.topMargin=0;splitPanel.addView(splitTitle,splitLp);splitTitle.setOnClickListener(v->{cardMode=1;render();});
  LinearLayout startRow=new LinearLayout(this);startRow.setOrientation(LinearLayout.HORIZONTAL);splitPanel.addView(startRow,new LinearLayout.LayoutParams(-1,-2));
  String[] labels={"Tekli","İkili","Dörtlü"};int[] modes={1,2,4};
  for(int i=0;i<3;i++){final int mode=modes[i];Button b=new Button(this);b.setText(labels[i]);b.setAllCaps(false);b.setTextColor(Color.DKGRAY);b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(0);b.setMinimumHeight(0);b.setPadding(0,0,0,0);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(32),1);if(i>0)p.leftMargin=gapMm();startRow.addView(b,p);modeButtons[i]=b;b.setOnClickListener(v->{cardMode=mode;render();});}
