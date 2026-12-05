@@ -43,7 +43,7 @@ public class MainActivity extends Activity {
  ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);frame.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
  root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(8),dp(8),dp(8),dp(8));scroll.addView(root);
  LinearLayout importPanel=sectionPanel();
- importPanel.addView(text("Soruları ve cevapları ayrı yükleyin. Numaralı sorular aynı numaralı cevaplarla eşleştirilir.",14));
+ TextView importNote=text("Soruları ve cevapları ayrı yükleyin.",14);importNote.setGravity(Gravity.CENTER);importNote.setTextColor(Color.BLACK);importPanel.addView(importNote,new LinearLayout.LayoutParams(-1,-2));
  LinearLayout importRow=new LinearLayout(this);importRow.setOrientation(LinearLayout.HORIZONTAL);importRow.setWeightSum(6f);importPanel.addView(importRow,new LinearLayout.LayoutParams(-1,-2));
  colored(importRow,"Soru\nPDF",Color.rgb(254,202,202),()->pick(301,"application/pdf"));
  colored(importRow,"Cevap\nPDF",Color.rgb(254,202,202),()->pick(302,"application/pdf"));
