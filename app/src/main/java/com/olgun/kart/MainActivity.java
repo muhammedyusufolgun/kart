@@ -38,12 +38,12 @@ public class MainActivity extends Activity {
  @Override public void onCreate(Bundle state){super.onCreate(state);getWindow().setStatusBarColor(Color.rgb(248,250,252));getWindow().setNavigationBarColor(Color.rgb(248,250,252));
  LinearLayout frame=new LinearLayout(this);frame.setOrientation(1);frame.setBackgroundColor(Color.rgb(248,250,252));setContentView(frame);
  if(Build.VERSION.SDK_INT>=35)frame.setOnApplyWindowInsetsListener((v,insets)->{android.graphics.Insets bars=insets.getInsets(android.view.WindowInsets.Type.systemBars()|android.view.WindowInsets.Type.displayCutout());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return insets;});
- LinearLayout header=new LinearLayout(this);header.setOrientation(LinearLayout.VERTICAL);header.setPadding(dp(16),dp(6),dp(16),dp(6));GradientDrawable headerBorder=new GradientDrawable();headerBorder.setColor(Color.rgb(248,250,252));headerBorder.setStroke(dp(1),Color.BLACK);headerBorder.setCornerRadius(dp(6));header.setBackground(headerBorder);frame.addView(header,new LinearLayout.LayoutParams(-1,-2));
+ LinearLayout header=new LinearLayout(this);header.setOrientation(LinearLayout.VERTICAL);header.setPadding(dp(16),dp(6),dp(16),dp(6));GradientDrawable headerBorder=new GradientDrawable();headerBorder.setColor(Color.rgb(248,250,252));headerBorder.setStroke(dp(1),Color.BLACK);headerBorder.setCornerRadius(dp(6));header.setBackground(headerBorder);LinearLayout.LayoutParams headerLp=new LinearLayout.LayoutParams(-1,-2);headerLp.setMargins(dp(8),0,dp(8),0);frame.addView(header,headerLp);
  TextView title=text("Kart-Eşleşme",27);title.setTypeface(null,Typeface.BOLD);title.setGravity(Gravity.CENTER);title.setTextColor(Color.WHITE);title.setBackground(bg(Color.BLACK));title.setOnClickListener(v->resetHome());header.addView(title,new LinearLayout.LayoutParams(-1,-2));
  ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);frame.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
  root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(8),dp(8),dp(8),dp(8));scroll.addView(root);
  LinearLayout importPanel=sectionPanel();
- TextView importNote=text("Soruları ve cevapları ayrı yükleyin.",14);importNote.setGravity(Gravity.CENTER);importNote.setTextColor(Color.BLACK);importNote.setTypeface(null,Typeface.BOLD);importPanel.addView(importNote,new LinearLayout.LayoutParams(-1,-2));
+ TextView importNote=text("Soruları ve cevapları ayrı yükleyin.",14);importNote.setGravity(Gravity.CENTER);importNote.setPadding(dp(12),0,dp(12),dp(5));importNote.setIncludeFontPadding(false);importNote.setTextColor(Color.BLACK);importNote.setTypeface(null,Typeface.BOLD);importPanel.addView(importNote,new LinearLayout.LayoutParams(-1,-2));
  LinearLayout importRow=new LinearLayout(this);importRow.setOrientation(LinearLayout.HORIZONTAL);importRow.setWeightSum(6f);importPanel.addView(importRow,new LinearLayout.LayoutParams(-1,-2));
  colored(importRow,"Soru\nPDF",Color.rgb(254,202,202),()->pick(301,"application/pdf"));
  colored(importRow,"Cevap\nPDF",Color.rgb(254,202,202),()->pick(302,"application/pdf"));
@@ -170,8 +170,9 @@ public class MainActivity extends Activity {
  int gapMm(){return Math.max(1,Math.round(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_MM,1,getResources().getDisplayMetrics())));}
  void updateModeButtons(){int[] modes={1,2,4};for(int i=0;i<3;i++){if(modeButtons[i]==null)continue;GradientDrawable d=new GradientDrawable();d.setCornerRadius(dp(16));d.setStroke(dp(1),Color.BLACK);d.setColor(cardMode==modes[i]?Color.rgb(220,252,231):Color.rgb(229,231,235));modeButtons[i].setBackground(d);modeButtons[i].setSelected(cardMode==modes[i]);}}
  void shuffleCards(){if(questions.size()<2){toast("Karıştırmak için en az iki kart gerekli");return;}ArrayList<Integer> before=new ArrayList<>(questions.keySet());ArrayList<Integer> order=new ArrayList<>(before);Collections.shuffle(order);if(order.equals(before))Collections.swap(order,0,1);LinkedHashMap<Integer,String> reordered=new LinkedHashMap<>();for(Integer n:order)reordered.put(n,questions.get(n));questions.clear();questions.putAll(reordered);render();}
- void render(){updateModeButtons();items.removeAllViews();if(questions.isEmpty()){items.addView(text("Henüz soru yüklenmedi.",16));return;}
- if(!activeName.isEmpty())items.addView(text("Seçili kayıt: "+activeName,15));
+ TextView statusText(String s,int size){TextView t=text(s,size);t.setGravity(Gravity.CENTER);t.setTextColor(Color.RED);t.setLayoutParams(new LinearLayout.LayoutParams(-1,-2));return t;}
+ void render(){updateModeButtons();items.removeAllViews();if(questions.isEmpty()){items.addView(statusText("Henüz soru yüklenmedi.",16));return;}
+ if(!activeName.isEmpty())items.addView(statusText("Seçili kayıt: "+activeName,15));
  int cols=cardMode>=2?2:1;int gap=gapMm();int base=Math.max(dp(100),getResources().getDisplayMetrics().widthPixels-dp(40));int height=cardMode==4?(base-gap)/2:base;
  LinearLayout row=null;int index=0;
  for(Map.Entry<Integer,String> e:questions.entrySet()){int n=e.getKey();
