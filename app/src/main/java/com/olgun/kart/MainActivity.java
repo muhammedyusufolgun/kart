@@ -1,6 +1,7 @@
 package com.olgun.kart;
 
 import android.app.*;
+import android.speech.tts.TextToSpeech;
 import android.os.*;
 import android.content.*;
 import android.net.Uri;
@@ -23,6 +24,7 @@ import java.util.*;
 import java.util.regex.*;
 
 public class MainActivity extends Activity {
+ TextToSpeech speech; boolean speechReady=false; Runnable cardHold;
  LinearLayout root,items,library; Button saveButton; EditText renameInput; JSONObject renaming, activeRecord; LanShare lan; Runnable pendingHold;
  final Handler ui=new Handler(Looper.getMainLooper()); final ExecutorService pdfWorker=Executors.newSingleThreadExecutor(); boolean importing=false; 
  LinkedHashMap<Integer,String> questions=new LinkedHashMap<>(),answers=new LinkedHashMap<>();
@@ -35,7 +37,7 @@ public class MainActivity extends Activity {
  void colored(LinearLayout parent,String label,int color,Runnable action){Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextSize(12);b.setTextColor(color==Color.BLACK?Color.WHITE:Color.rgb(31,41,55));b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(0);b.setMinimumHeight(0);b.setPadding(dp(1),0,dp(1),0);b.setMaxLines(2);b.setGravity(Gravity.CENTER);b.setBreakStrategy(0);b.setHyphenationFrequency(0);if(Build.VERSION.SDK_INT>=26)b.setAutoSizeTextTypeUniformWithConfiguration(8,12,1,android.util.TypedValue.COMPLEX_UNIT_SP);b.setBackground(bg(color));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(54),1);p.setMargins(dp(2),dp(3),dp(2),dp(3));parent.addView(b,p);b.setOnClickListener(v->action.run());}
  void pair(String left,String right,int lc,int rc,Runnable la,Runnable ra){LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);root.addView(row);colored(row,left,lc,la);colored(row,right,rc,ra);}
  void heading(LinearLayout parent,String s){TextView t=text(s,21);t.setTypeface(null,Typeface.BOLD);parent.addView(t);}
- @Override public void onCreate(Bundle state){super.onCreate(state);getWindow().setStatusBarColor(Color.rgb(248,250,252));getWindow().setNavigationBarColor(Color.rgb(248,250,252));
+ @Override public void onCreate(Bundle state){super.onCreate(state);speech=new TextToSpeech(this,status->{if(status==TextToSpeech.SUCCESS&&speech!=null){int lang=speech.setLanguage(Locale.US);speechReady=lang>=TextToSpeech.LANG_AVAILABLE;}});getWindow().setStatusBarColor(Color.rgb(248,250,252));getWindow().setNavigationBarColor(Color.rgb(248,250,252));
  LinearLayout frame=new LinearLayout(this);frame.setOrientation(1);frame.setBackgroundColor(Color.rgb(248,250,252));setContentView(frame);
  if(Build.VERSION.SDK_INT>=35)frame.setOnApplyWindowInsetsListener((v,insets)->{android.graphics.Insets bars=insets.getInsets(android.view.WindowInsets.Type.systemBars()|android.view.WindowInsets.Type.displayCutout());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return insets;});
  LinearLayout header=new LinearLayout(this);header.setOrientation(LinearLayout.VERTICAL);header.setPadding(dp(16),dp(6),dp(16),dp(6));GradientDrawable headerBorder=new GradientDrawable();headerBorder.setColor(Color.rgb(248,250,252));headerBorder.setStroke(dp(1),Color.BLACK);headerBorder.setCornerRadius(dp(6));header.setBackground(headerBorder);LinearLayout.LayoutParams headerLp=new LinearLayout.LayoutParams(-1,-2);headerLp.setMargins(dp(8),0,dp(8),0);frame.addView(header,headerLp);
@@ -126,8 +128,8 @@ public class MainActivity extends Activity {
  }catch(Exception e){completeImport(null,question,e);}finally{if(temp!=null)temp.delete();}});
  }
  @Override protected void onStart(){super.onStart();if(lan!=null)lan.start();}
- @Override protected void onStop(){if(pendingHold!=null){ui.removeCallbacks(pendingHold);pendingHold=null;}if(lan!=null)lan.stop();super.onStop();}
- @Override protected void onDestroy(){pdfWorker.shutdownNow();super.onDestroy();}
+ @Override protected void onStop(){cancelCardHold();if(speech!=null)speech.stop();if(pendingHold!=null){ui.removeCallbacks(pendingHold);pendingHold=null;}if(lan!=null)lan.stop();super.onStop();}
+ @Override protected void onDestroy(){cancelCardHold();if(speech!=null){speech.shutdown();speech=null;}pdfWorker.shutdownNow();super.onDestroy();}
  LinearLayout sectionPanel(){LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);GradientDrawable border=new GradientDrawable();border.setColor(Color.TRANSPARENT);border.setCornerRadius(dp(6));border.setStroke(dp(1),Color.BLACK);panel.setBackground(border);panel.setPadding(dp(5),dp(5),dp(5),dp(5));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(12);root.addView(panel,p);return panel;}
  GradientDrawable outlined(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));d.setStroke(dp(1),Color.BLACK);return d;}
  void compactAction(LinearLayout parent,String label,int color,Runnable action){colored(parent,label,color,action);Button b=(Button)parent.getChildAt(parent.getChildCount()-1);b.setBackground(outlined(color,16));LinearLayout.LayoutParams p=(LinearLayout.LayoutParams)b.getLayoutParams();p.height=dp(32);p.weight=label.equals("Telefona Gönder")?1.55f:label.equals("Kaydı Sil")?0.85f:1.1f;p.setMargins(parent.getChildCount()==1?0:gapMm(),dp(1),0,0);b.setLayoutParams(p);}
@@ -171,7 +173,10 @@ public class MainActivity extends Activity {
  void updateModeButtons(){int[] modes={1,2,4};for(int i=0;i<3;i++){if(modeButtons[i]==null)continue;GradientDrawable d=new GradientDrawable();d.setCornerRadius(dp(16));d.setStroke(dp(1),Color.BLACK);d.setColor(cardMode==modes[i]?Color.rgb(220,252,231):Color.rgb(229,231,235));modeButtons[i].setBackground(d);modeButtons[i].setSelected(cardMode==modes[i]);}}
  void shuffleCards(){if(questions.size()<2){toast("Karıştırmak için en az iki kart gerekli");return;}ArrayList<Integer> before=new ArrayList<>(questions.keySet());ArrayList<Integer> order=new ArrayList<>(before);Collections.shuffle(order);if(order.equals(before))Collections.swap(order,0,1);LinkedHashMap<Integer,String> reordered=new LinkedHashMap<>();for(Integer n:order)reordered.put(n,questions.get(n));questions.clear();questions.putAll(reordered);render();}
  TextView statusText(String s,int size){TextView t=text(s,size);t.setGravity(Gravity.CENTER);t.setTextColor(Color.RED);t.setLayoutParams(new LinearLayout.LayoutParams(-1,-2));return t;}
- void render(){updateModeButtons();items.removeAllViews();if(questions.isEmpty()){items.addView(statusText("Henüz soru yüklenmedi.",16));return;}
+ void cancelCardHold(){if(cardHold!=null){ui.removeCallbacks(cardHold);cardHold=null;}}
+ void speakFront(String value){if(!speechReady||speech==null){toast("İngilizce seslendirme motoru hazır değil.");return;}speech.speak(value,TextToSpeech.QUEUE_FLUSH,null,"card-front");}
+ void bindCardHold(View view,String front){final float[] start=new float[2];final boolean[] fired={false};view.setOnTouchListener((v,event)->{switch(event.getActionMasked()){case MotionEvent.ACTION_DOWN:cancelCardHold();fired[0]=false;start[0]=event.getRawX();start[1]=event.getRawY();cardHold=()->{cardHold=null;fired[0]=true;v.setPressed(false);speakFront(front);};ui.postDelayed(cardHold,1000);break;case MotionEvent.ACTION_MOVE:if(Math.abs(event.getRawX()-start[0])>ViewConfiguration.get(this).getScaledTouchSlop()||Math.abs(event.getRawY()-start[1])>ViewConfiguration.get(this).getScaledTouchSlop())cancelCardHold();break;case MotionEvent.ACTION_UP:case MotionEvent.ACTION_CANCEL:cancelCardHold();if(fired[0]){v.setPressed(false);return true;}break;}return fired[0];});}
+ void render(){cancelCardHold();updateModeButtons();items.removeAllViews();if(questions.isEmpty()){items.addView(statusText("Henüz soru yüklenmedi.",16));return;}
  if(!activeName.isEmpty())items.addView(statusText("Seçili kayıt: "+activeName,15));
  int cols=cardMode>=2?2:1;int gap=gapMm();int base=Math.max(dp(100),getResources().getDisplayMetrics().widthPixels-dp(40));int height=cardMode==4?(base-gap)/2:base;
  LinearLayout row=null;int index=0;
@@ -184,7 +189,7 @@ public class MainActivity extends Activity {
  String a=answers.get(n);String matched=a==null||a.isEmpty()?"Bu numaraya ait cevap bulunamadı":a;
  TextView q=text(n+". "+(reversedCards?matched:e.getValue()),cols==1?20:16);q.setTypeface(null,Typeface.BOLD);q.setTextColor(Color.BLACK);q.setGravity(Gravity.CENTER);content.addView(q);
  TextView answer=text(reversedCards?e.getValue():matched,cols==1?18:14);answer.setGravity(Gravity.CENTER);answer.setTextColor(Color.BLACK);answer.setBackground(outlined(Color.WHITE,12));answer.setVisibility(View.GONE);content.addView(answer);
- View.OnClickListener flip=v->answer.setVisibility(answer.getVisibility()==View.GONE?View.VISIBLE:View.GONE);card.setOnClickListener(flip);content.setOnClickListener(flip);q.setOnClickListener(flip);answer.setOnClickListener(flip);
+ View.OnClickListener flip=v->answer.setVisibility(answer.getVisibility()==View.GONE?View.VISIBLE:View.GONE);card.setOnClickListener(flip);content.setOnClickListener(flip);q.setOnClickListener(flip);answer.setOnClickListener(flip);String front=reversedCards?matched:e.getValue();bindCardHold(card,front);bindCardHold(content,front);bindCardHold(q,front);bindCardHold(answer,front);
  index++; }
  if(cols==2&&index%2!=0){View empty=new View(this);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,height,1);p.leftMargin=gap;row.addView(empty,p);}
  }
