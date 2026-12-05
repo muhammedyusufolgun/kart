@@ -60,7 +60,7 @@ public class MainActivity extends Activity {
  TextView splitTitle=text("Kart Böl",21);splitTitle.setTypeface(null,Typeface.BOLD);splitTitle.setGravity(Gravity.CENTER);root.addView(splitTitle,new LinearLayout.LayoutParams(-1,-2));splitTitle.setOnClickListener(v->{cardMode=0;render();});
  LinearLayout startRow=new LinearLayout(this);startRow.setOrientation(LinearLayout.HORIZONTAL);root.addView(startRow,new LinearLayout.LayoutParams(-1,-2));
  String[] labels={"Tekli","İkili","Dörtlü"};int[] modes={1,2,4};
- for(int i=0;i<3;i++){final int mode=modes[i];Button b=new Button(this);b.setText(labels[i]);b.setAllCaps(false);b.setTextColor(Color.DKGRAY);b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(0,0,0,0);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(54),1);if(i>0)p.leftMargin=gapMm();startRow.addView(b,p);modeButtons[i]=b;b.setOnClickListener(v->{cardMode=mode;render();});}
+ for(int i=0;i<3;i++){final int mode=modes[i];Button b=new Button(this);b.setText(labels[i]);b.setAllCaps(false);b.setTextColor(Color.DKGRAY);b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(0);b.setMinimumHeight(0);b.setPadding(0,0,0,0);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(32),1);if(i>0)p.leftMargin=gapMm();startRow.addView(b,p);modeButtons[i]=b;b.setOnClickListener(v->{cardMode=mode;render();});}
  updateModeButtons();
  items=new LinearLayout(this);items.setOrientation(1);root.addView(items);
  TextView footer=text("Muhammed Yusuf OLGUN",13);footer.setTextColor(Color.DKGRAY);footer.setGravity(Gravity.CENTER);footer.setPadding(dp(8),dp(10),dp(8),dp(8));frame.addView(footer);
@@ -159,7 +159,7 @@ public class MainActivity extends Activity {
  .setNegativeButton("Hayır",null).setPositiveButton("Evet, sil",(d2,w2)->{if(index>=0&&index<saved.size()){JSONObject removed=saved.get(index);if(removed==renaming)cancelRename();saved.remove(index);if(!persistChecked()){saved.add(index,removed);toast("Kayıt silinemedi");return;}if(removed==activeRecord){activeRecord=null;activeName="";questions.clear();answers.clear();practice=false;render();}selectedRecord=-1;showLibrary();}}).show()).show();
  }
  int gapMm(){return Math.max(1,Math.round(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_MM,1,getResources().getDisplayMetrics())));}
- void updateModeButtons(){int[] modes={1,2,4};for(int i=0;i<3;i++){if(modeButtons[i]==null)continue;GradientDrawable d=new GradientDrawable();d.setCornerRadius(dp(8));d.setColor(cardMode==modes[i]?Color.rgb(220,252,231):Color.rgb(229,231,235));modeButtons[i].setBackground(d);modeButtons[i].setSelected(cardMode==modes[i]);}}
+ void updateModeButtons(){int[] modes={1,2,4};for(int i=0;i<3;i++){if(modeButtons[i]==null)continue;GradientDrawable d=new GradientDrawable();d.setCornerRadius(dp(16));d.setStroke(dp(1),Color.BLACK);d.setColor(cardMode==modes[i]?Color.rgb(220,252,231):Color.rgb(229,231,235));modeButtons[i].setBackground(d);modeButtons[i].setSelected(cardMode==modes[i]);}}
  void render(){updateModeButtons();items.removeAllViews();if(questions.isEmpty()){items.addView(text("Henüz soru yüklenmedi.",16));return;}
  if(!activeName.isEmpty())items.addView(text("Seçili kayıt: "+activeName,15));
  int cols=cardMode>=2?2:1;int gap=gapMm();int base=Math.max(dp(100),getResources().getDisplayMetrics().widthPixels-dp(40));int height=cardMode==4?(base-gap)/2:base;
