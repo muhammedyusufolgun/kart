@@ -27,7 +27,7 @@ public class MainActivity extends Activity {
  final Handler ui=new Handler(Looper.getMainLooper()); final ExecutorService pdfWorker=Executors.newSingleThreadExecutor(); boolean importing=false; 
  LinkedHashMap<Integer,String> questions=new LinkedHashMap<>(),answers=new LinkedHashMap<>();
  ArrayList<JSONObject> saved=new ArrayList<>(); int green=Color.rgb(220,252,231),dark=Color.rgb(22,101,52);
- int chosenCount=0; boolean practice=false; int cardMode=0; Button[] modeButtons=new Button[3]; String activeName=""; int selectedRecord=-1;
+ int chosenCount=0; boolean practice=false; int cardMode=1; Button[] modeButtons=new Button[3]; String activeName=""; int selectedRecord=-1;
  int dp(float x){return (int)(x*getResources().getDisplayMetrics().density+0.5f);}
  GradientDrawable bg(int color){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(12));d.setStroke(dp(1),Color.rgb(134,239,172));return d;}
  TextView text(String s,int size){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(dark);t.setPadding(dp(12),dp(12),dp(12),dp(12));return t;}
@@ -52,12 +52,12 @@ public class MainActivity extends Activity {
  colored(importRow,"Cevap\nResim",green,()->pick(202,"image/*"));
  renameInput=new EditText(this);renameInput.setSingleLine(true);renameInput.setHint("Kayıt adı");renameInput.setVisibility(View.GONE);root.addView(renameInput);
  LinearLayout saveRow=new LinearLayout(this);saveRow.setOrientation(LinearLayout.HORIZONTAL);root.addView(saveRow,new LinearLayout.LayoutParams(-1,-2));
- colored(saveRow,"Eşleştir",Color.rgb(254,215,170),()->{if(lan!=null)lan.pair();});
+ colored(saveRow,"Telefon\nEşleştir",Color.rgb(254,215,170),()->{if(lan!=null)lan.pair();});
  colored(saveRow,"Eşleşmeyi İsimle Kaydet",Color.BLACK,this::savePrompt);saveButton=(Button)saveRow.getChildAt(1);
- LinearLayout.LayoutParams pairLp=(LinearLayout.LayoutParams)saveRow.getChildAt(0).getLayoutParams();pairLp.weight=1f;saveRow.getChildAt(0).setLayoutParams(pairLp);
- LinearLayout.LayoutParams saveLp=(LinearLayout.LayoutParams)saveButton.getLayoutParams();saveLp.weight=2.8f;saveButton.setLayoutParams(saveLp);
+ LinearLayout.LayoutParams pairLp=(LinearLayout.LayoutParams)saveRow.getChildAt(0).getLayoutParams();pairLp.weight=1f;pairLp.setMargins(0,dp(3),0,dp(3));saveRow.getChildAt(0).setLayoutParams(pairLp);
+ LinearLayout.LayoutParams saveLp=(LinearLayout.LayoutParams)saveButton.getLayoutParams();saveLp.weight=2.8f;saveLp.setMargins(gapMm(),dp(3),0,dp(3));saveButton.setLayoutParams(saveLp);
  TextView libraryTitle=text("Kayıtlı Eşleşmeler",21);libraryTitle.setTypeface(null,Typeface.BOLD);libraryTitle.setPadding(dp(12),dp(6),dp(12),0);root.addView(libraryTitle);library=new LinearLayout(this);library.setOrientation(1);root.addView(library);
- TextView splitTitle=text("Kart Böl",21);splitTitle.setTypeface(null,Typeface.BOLD);splitTitle.setGravity(Gravity.CENTER);root.addView(splitTitle,new LinearLayout.LayoutParams(-1,-2));splitTitle.setOnClickListener(v->{cardMode=0;render();});
+ TextView splitTitle=text("Kart Böl",21);splitTitle.setTypeface(null,Typeface.BOLD);splitTitle.setGravity(Gravity.CENTER);LinearLayout.LayoutParams splitLp=new LinearLayout.LayoutParams(-1,-2);splitLp.topMargin=dp(20);root.addView(splitTitle,splitLp);splitTitle.setOnClickListener(v->{cardMode=1;render();});
  LinearLayout startRow=new LinearLayout(this);startRow.setOrientation(LinearLayout.HORIZONTAL);root.addView(startRow,new LinearLayout.LayoutParams(-1,-2));
  String[] labels={"Tekli","İkili","Dörtlü"};int[] modes={1,2,4};
  for(int i=0;i<3;i++){final int mode=modes[i];Button b=new Button(this);b.setText(labels[i]);b.setAllCaps(false);b.setTextColor(Color.DKGRAY);b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(0);b.setMinimumHeight(0);b.setPadding(0,0,0,0);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(32),1);if(i>0)p.leftMargin=gapMm();startRow.addView(b,p);modeButtons[i]=b;b.setOnClickListener(v->{cardMode=mode;render();});}
@@ -66,7 +66,7 @@ public class MainActivity extends Activity {
  TextView footer=text("Muhammed Yusuf OLGUN",13);footer.setTextColor(Color.DKGRAY);footer.setGravity(Gravity.CENTER);footer.setPadding(dp(8),dp(10),dp(8),dp(8));frame.addView(footer);
  load();showLibrary();render();lan=new LanShare(this);
  }
- void resetHome(){if(importing){toast("Dosya okunuyor");return;}cancelRename();activeRecord=null;practice=false;chosenCount=0;cardMode=0;questions.clear();answers.clear();activeName="";selectedRecord=-1;render();showLibrary();Toast.makeText(this,"Başlangıç ekranına dönüldü",Toast.LENGTH_SHORT).show();}
+ void resetHome(){if(importing){toast("Dosya okunuyor");return;}cancelRename();activeRecord=null;practice=false;chosenCount=0;cardMode=1;questions.clear();answers.clear();activeName="";selectedRecord=-1;render();showLibrary();Toast.makeText(this,"Başlangıç ekranına dönüldü",Toast.LENGTH_SHORT).show();}
  void pick(int code,String type){if(importing){toast("Dosya okunuyor");return;}cancelRename();Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType(type);i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,code);}
  LinkedHashMap<Integer,String> parse(String raw){return CardParser.parse(raw);}
  JSONObject mapJson(LinkedHashMap<Integer,String> map)throws JSONException{JSONObject o=new JSONObject();for(Map.Entry<Integer,String> e:map.entrySet())o.put(String.valueOf(e.getKey()),e.getValue());return o;}
@@ -123,7 +123,7 @@ public class MainActivity extends Activity {
  @Override protected void onStop(){if(pendingHold!=null){ui.removeCallbacks(pendingHold);pendingHold=null;}if(lan!=null)lan.stop();super.onStop();}
  @Override protected void onDestroy(){pdfWorker.shutdownNow();super.onDestroy();}
  GradientDrawable outlined(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));d.setStroke(dp(1),Color.BLACK);return d;}
- void compactAction(LinearLayout parent,String label,int color,Runnable action){colored(parent,label,color,action);Button b=(Button)parent.getChildAt(parent.getChildCount()-1);b.setBackground(outlined(color,16));LinearLayout.LayoutParams p=(LinearLayout.LayoutParams)b.getLayoutParams();p.height=dp(32);p.setMargins(parent.getChildCount()==1?0:gapMm(),dp(1),0,0);b.setLayoutParams(p);}
+ void compactAction(LinearLayout parent,String label,int color,Runnable action){colored(parent,label,color,action);Button b=(Button)parent.getChildAt(parent.getChildCount()-1);b.setBackground(outlined(color,16));LinearLayout.LayoutParams p=(LinearLayout.LayoutParams)b.getLayoutParams();p.height=dp(32);p.weight=label.equals("Telefona Gönder")?1.55f:label.equals("Kaydı Sil")?0.85f:1.1f;p.setMargins(parent.getChildCount()==1?0:gapMm(),dp(1),0,0);b.setLayoutParams(p);}
  void showLibrary(){
  if(pendingHold!=null){ui.removeCallbacks(pendingHold);pendingHold=null;}library.removeAllViews();
  if(saved.isEmpty()){selectedRecord=-1;TextView empty=text("Henüz kayıtlı eşleşme yok.",14);empty.setPadding(dp(12),dp(2),dp(12),dp(2));library.addView(empty);}
@@ -148,7 +148,7 @@ public class MainActivity extends Activity {
   fromJson(o.optJSONObject("questions"),questions);fromJson(o.optJSONObject("answers"),answers);
   activeRecord=o;activeName=name;practice=false;render();Toast.makeText(this,name+" açıldı",Toast.LENGTH_SHORT).show();
  });
- compactAction(actions,"Gönder",Color.rgb(186,230,253),()->{if(selectedRecord<0||selectedRecord>=saved.size()){toast("Önce bir eşleşme seçin");return;}lan.send(saved.get(selectedRecord));});
+ compactAction(actions,"Telefona Gönder",Color.rgb(186,230,253),()->{if(selectedRecord<0||selectedRecord>=saved.size()){toast("Önce bir eşleşme seçin");return;}lan.send(saved.get(selectedRecord));});
  compactAction(actions,"Kaydı Sil",Color.rgb(254,202,202),()->{
   if(selectedRecord<0||selectedRecord>=saved.size()){Toast.makeText(this,"Önce silinecek kaydı seçin",Toast.LENGTH_SHORT).show();return;}
   confirmDelete(selectedRecord,saved.get(selectedRecord).optString("name","İsimsiz"));
